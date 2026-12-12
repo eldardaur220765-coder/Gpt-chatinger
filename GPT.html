@@ -305,6 +305,7 @@ let typingEl = null;
 let eventStream = null;
 let conversations = [];
 let currentChatId = null;
+let seenResponseEventIds = new Set();
 
 // --- Логика боковой панели и профиля ---
 const accountButton = document.getElementById('account-button');
@@ -369,6 +370,18 @@ document.getElementById('history-items').addEventListener('click', e => {
 });
 
 
+function responseSeenStorageKey() {
+  return 'chatgpt_seen_responses_v2_' + encodeURIComponent(nickname || 'guest');
+}
+function rememberResponseEvent(id) {
+  if (!id) return false;
+  const key = String(id);
+  if (seenResponseEventIds.has(key)) return true;
+  seenResponseEventIds.add(key);
+  if (seenResponseEventIds.size > 2000) seenResponseEventIds = new Set(Array.from(seenResponseEventIds).slice(-1800));
+  try { localStorage.setItem(responseSeenStorageKey(), JSON.stringify(Array.from(seenResponseEventIds))); } catch (e) {}
+  return false;
+}
 function makeChatId() {
   if (window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
@@ -511,7 +524,7 @@ function logout() {
     hideTyping();
     fetch(`https://ntfy.sh/${SECRET}-in`, {
       method: 'POST',
-      body: JSON.stringify({ nick: nickname, type: 'stop' })
+      body: JSON.stringify({ nick: nickname, chat_id: currentChatId, type: 'stop' })
     }).catch(() => {});
   }
   if (eventStream) {
@@ -656,6 +669,10 @@ async function sendMessage() {
   }
 }
 function initChat() {
+  try {
+    const savedSeen = JSON.parse(localStorage.getItem(responseSeenStorageKey()) || '[]');
+    seenResponseEventIds = new Set(Array.isArray(savedSeen) ? savedSeen.map(String) : []);
+  } catch (e) { seenResponseEventIds = new Set(); }
   conversations = loadConversations();
   const savedActiveId = localStorage.getItem(activeChatStorageKey());
   let activeConversation = conversations.find(c => c.id === savedActiveId);
@@ -675,7 +692,7 @@ function initChat() {
   eventStream.addEventListener('message', ev => {
     try {
       const data = JSON.parse(ev.data);
-      if (data.event !== 'message') return;
+      if (data.event !== 'message' || rememberResponseEvent(data.id)) return;
       const payload = JSON.parse(data.message);
       if (payload.type !== 'msg' || typeof payload.text !== 'string') return;
       const chatId = payload.chat_id || currentChatId;
