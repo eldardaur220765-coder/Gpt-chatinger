@@ -83,8 +83,8 @@
 }
 .snow-stage canvas{display:block;width:100%;height:100%;pointer-events:none}
 .composer-area,.input-area{position:relative;overflow:visible}
-</style>
 /* File attachments */
+</style>
 .attach-btn{
   width:36px;height:36px;flex:0 0 36px;margin-bottom:1px;
   display:flex;align-items:center;justify-content:center;
@@ -257,7 +257,7 @@ async function uploadChatAttachment(topic, file, meta) {
   const uploadName = 'chat-upload-' + Date.now() + '.' + extension;
   const safeMeta = Object.assign({}, meta, {
     version: 1,
-    filename: String(meta.filename || file.name || 'Файл').slice(0, 150)
+    filename: String(meta.filename || file.name || 'Файл').slice(0, 60)
   });
   const response = await fetch('https://ntfy.sh/' + topic, {
     method: 'PUT',
