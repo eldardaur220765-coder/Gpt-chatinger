@@ -29,10 +29,38 @@
   .login-input:focus { border-color: #fff; }
   .login-btn { width: 100%; max-width: 320px; padding: 14px; border-radius: 12px; border: none; background: #fff; color: #000; font-size: 16px; font-weight: 600; cursor: pointer; }
 
+  /* --- Боковое меню (Шторка) --- */
+  #overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; z-index: 99; opacity: 0; transition: opacity 0.3s; }
+  #overlay.show { display: block; opacity: 1; }
+  
+  #sidebar { 
+    position: fixed; top: 0; left: -280px; width: 280px; height: 100%; 
+    background: var(--panel); z-index: 100; display: flex; flex-direction: column; 
+    transition: left 0.3s cubic-bezier(0.1, 0.7, 0.1, 1); 
+  }
+  #sidebar.open { left: 0; }
+  
+  .sidebar-header { padding: 16px; display: flex; align-items: center; justify-content: space-between; }
+  .sidebar-header span { font-weight: 600; font-size: 18px; }
+  .close-sidebar { background: none; border: none; color: #fff; font-size: 24px; cursor: pointer; padding: 0 8px; }
+  
+  .new-chat-btn { 
+    margin: 0 16px 16px; padding: 12px; border-radius: 8px; border: 1px solid #444; 
+    background: transparent; color: #fff; font-size: 15px; font-weight: 500; cursor: pointer; 
+    display: flex; align-items: center; gap: 10px; transition: background 0.2s;
+  }
+  .new-chat-btn:hover { background: #2a2a2a; }
+  .new-chat-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  
+  .history-list { flex: 1; overflow-y: auto; padding: 0 10px; }
+  .history-item { padding: 12px 14px; border-radius: 8px; font-size: 15px; color: #ccc; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.2s; }
+  .history-item:hover { background: #2a2a2a; }
+  .history-item.active { background: #2f2f2f; color: #fff; }
+  .history-date { font-size: 12px; color: var(--muted); padding: 16px 14px 8px; font-weight: 600; text-transform: uppercase; }
+
   /* --- Основной чат --- */
   main { display: flex; flex-direction: column; height: 100%; }
   
-  /* Идеальная шапка как в приложении */
   header { 
     height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; 
     font-size: 17px; font-weight: 600; background: var(--bg); z-index: 10; flex-shrink: 0;
@@ -41,9 +69,7 @@
   .header-btn:hover { background: #2a2a2a; }
   .header-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   
-  .model-selector { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text); }
-  .model-selector span { font-size: 17px; }
-  .model-selector svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .model-selector { display: flex; align-items: center; justify-content: center; color: var(--text); font-weight: 600; }
 
   .chat { flex: 1; overflow-y: auto; padding: 10px 0 30px; scrollbar-width: thin; }
   .chat-inner { max-width: 768px; margin: 0 auto; padding: 0 16px; display: flex; flex-direction: column; gap: 24px; }
@@ -52,7 +78,6 @@
   @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .msg.user { justify-content: flex-end; }
   
-  /* Круглая аватарка как в оригинале */
   .avatar-wrap { width: 30px; height: 30px; border-radius: 50%; background: #fff; flex-shrink: 0; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
   .avatar-wrap svg { width: 18px; height: 18px; fill: #212121; }
   
@@ -60,7 +85,6 @@
   .msg.user .bubble { background: var(--user-bubble); padding: 12px 20px; border-radius: 24px; max-width: 85%; }
   .msg.ai .bubble { padding-top: 4px; max-width: 100%; }
   
-  /* Markdown стили */
   .msg.ai .bubble p { margin: 0 0 12px 0; }
   .msg.ai .bubble p:last-child { margin-bottom: 0; }
   .msg.ai .bubble ul, .msg.ai .bubble ol { margin: 0 0 12px 0; padding-left: 24px; }
@@ -68,19 +92,16 @@
   .msg.ai .bubble strong { font-weight: 600; color: #fff; }
   .msg.ai .bubble code { background: #2f2f2f; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 14.5px; }
 
-  /* Иконки под ответом ИИ */
   .msg-actions { display: flex; gap: 14px; margin-top: 10px; }
   .action-icon { width: 16px; height: 16px; fill: none; stroke: #8e8e8e; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; cursor: pointer; transition: stroke 0.2s; }
   .action-icon:hover { stroke: #fff; }
 
-  /* Три точки */
   .typing .bubble { display: flex; gap: 5px; align-items: center; height: 24px; padding-top: 6px; }
   .dot { width: 6px; height: 6px; border-radius: 50%; background: #8e8e8e; animation: blink 1.4s infinite; }
   .dot:nth-child(2) { animation-delay: 0.2s; }
   .dot:nth-child(3) { animation-delay: 0.4s; }
   @keyframes blink { 0%, 80%, 100% { opacity: .2; transform: scale(.8); } 40% { opacity: 1; transform: scale(1); } }
 
-  /* --- Панель ввода --- */
   .composer-area { padding: 0 12px 12px; background: var(--bg); flex-shrink: 0; }
   .composer { 
     max-width: 768px; margin: 0 auto; background: var(--composer); border-radius: 26px; 
@@ -92,7 +113,6 @@
   textarea { flex: 1; background: transparent; border: none; outline: none; color: var(--text); font: inherit; font-size: 16px; resize: none; max-height: 200px; padding: 10px 0; line-height: 1.4; }
   textarea::placeholder { color: #8e8e8e; }
   
-  /* Кнопка отправки */
   .send { 
     width: 34px; height: 34px; border-radius: 50%; border: none; background: #fff; color: #000; 
     cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; 
@@ -116,15 +136,30 @@
   <button id="login-btn" class="login-btn">Продолжить</button>
 </div>
 
+<!-- Шторка меню -->
+<div id="overlay"></div>
+<div id="sidebar">
+  <div class="sidebar-header">
+    <span>ChatGPT</span>
+    <button class="close-sidebar" id="close-sidebar">×</button>
+  </div>
+  <button class="new-chat-btn" id="new-chat-btn">
+    <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+    Новый чат
+  </button>
+  <div class="history-list">
+    <div class="history-date">Сегодня</div>
+    <div class="history-item active" id="current-chat-history">Текущий чат</div>
+  </div>
+</div>
+
 <main>
-  <!-- Идеальная шапка -->
   <header>
-    <div class="header-btn">
+    <div class="header-btn" id="menu-btn">
       <svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
     </div>
     <div class="model-selector">
-      <span>ChatGPT 4o</span>
-      <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      <span>ChatGPT</span>
     </div>
     <div class="header-btn">
       <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
@@ -155,7 +190,6 @@ function getValidTopic(str) {
   return Array.from(str).map(c => c.charCodeAt(0).toString(16)).join('');
 }
 
-// Логотип для сообщений (черный, вставляется в белый кружок)
 const LOGO_SVG = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>`;
 
 const ACTION_SVG = `
@@ -175,12 +209,44 @@ const loginScreen = document.getElementById('login-screen');
 const nickInput = document.getElementById('nickname-input');
 const loginBtn = document.getElementById('login-btn');
 
+// Элементы меню
+const menuBtn = document.getElementById('menu-btn');
+const sidebar = document.getElementById('sidebar');
+const overlay = document.getElementById('overlay');
+const closeSidebar = document.getElementById('close-sidebar');
+const newChatBtn = document.getElementById('new-chat-btn');
+
 const ICON_ARROW = `<path d="M12 19V5M5 12l7-7 7 7"/>`;
 const ICON_STOP = `<rect x="7" y="7" width="10" height="10" rx="1" fill="currentColor" stroke="none"/>`;
 
 let nickname = localStorage.getItem('chatgpt_nickname');
 let typingEl = null;
 
+// --- Логика меню ---
+function toggleMenu() {
+  sidebar.classList.toggle('open');
+  overlay.classList.toggle('show');
+}
+
+menuBtn.addEventListener('click', toggleMenu);
+closeSidebar.addEventListener('click', toggleMenu);
+overlay.addEventListener('click', toggleMenu);
+
+// --- Логика нового чата ---
+newChatBtn.addEventListener('click', () => {
+  toggleMenu(); // Закрываем шторку
+  hideTyping(); // Убираем анимацию, если она была
+  chatInner.innerHTML = ''; // Очищаем экран
+  inputEl.value = ''; // Очищаем поле ввода
+  inputEl.style.height = 'auto';
+  sendBtn.disabled = true;
+  
+  // Приветствие заново
+  addMessage('ai', `Привет, **${nickname}**! Я ChatGPT 👋\n\nЧем я могу помочь вам сегодня?`);
+});
+
+
+// --- Авторизация ---
 if (nickname) {
   loginScreen.classList.add('hidden');
   initChat();
