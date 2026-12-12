@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ChatGPT</title>
+<style>
+  :root { --bg:#212121; --panel:#171717; --composer:#2f2f2f; --text:#ececec; --muted:#8e8e8e; --border:#2f2f2f; --user-bubble:#303030; }
+  * { box-sizing:border-box; }
+  html,body { height:100%; margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; overflow:hidden; font-size:16px; }
+  
+  /* Экран входа */
+  #login-screen { position:fixed; inset:0; background:var(--bg); z-index:100; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px; transition:opacity 0.3s; }
+  #login-screen.hidden { opacity:0; pointer-events:none; }
+  .login-logo { width:60px; height:60px; margin-bottom:20px; fill: #10a37f; }
+  .login-title { font-size:24px; margin-bottom:10px; font-weight:600; }
+  .login-sub { color:var(--muted); margin-bottom:30px; text-align:center; }
+  .login-input { width:100%; max-width:300px; padding:14px 18px; border-radius:12px; border:1px solid #444; background:#2a2a2a; color:#fff; font-size:16px; outline:none; margin-bottom:15px; }
+  .login-input:focus { border-color:#10a37f; }
+  .login-btn { width:100%; max-width:300px; padding:14px; border-radius:12px; border:none; background:#10a37f; color:#fff; font-size:16px; font-weight:600; cursor:pointer; }
+
+  /* Основной чат */
+  main { display:flex; flex-direction:column; height:100%; }
+  header { height:56px; display:flex; align-items:center; padding:0 16px; font-size:15px; font-weight:600; border-bottom:1px solid var(--border); gap:10px; }
+  .header-logo { width:22px; height:22px; fill: #fff; }
+  .badge { margin-left:auto; font-size:11px; color:var(--muted); border:1px solid #3a3a3a; border-radius:20px; padding:4px 10px; }
+  
+  .chat { flex:1; overflow-y:auto; padding:10px 0 30px; }
+  .chat-inner { max-width:768px; margin:0 auto; padding:0 16px; display:flex; flex-direction:column; gap:20px; }
+  
+  .msg { display:flex; gap:12px; animation:fade 0.25s ease; }
+  @keyframes fade { from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
+  .msg.user { justify-content:flex-end; }
+  .msg.ai { align-items: flex-start; }
+  
+  .avatar { width:28px; height:28px; flex-shrink:0; display:flex; align-items:center; justify-content:center; margin-top:2px; }
+  .avatar svg { width:100%; height:100%; fill: #fff; }
+  
+  .bubble { white-space:pre-wrap; word-wrap:break-word; line-height:1.6; font-size:15.5px; }
+  .msg.user .bubble { background:var(--user-bubble); padding:10px 16px; border-radius:20px; max-width:85%; }
+  .msg.ai .bubble { max-width:100%; padding:4px 0; }
+  
+  /* Анимация трех точек */
+  .typing .bubble { display:flex; gap:5px; align-items:center; height:26px; }
+  .dot { width:7px; height:7px; border-radius:50%; background:#a0a0a0; animation:blink 1.2s infinite; }
+  .dot:nth-child(2) { animation-delay:0.2s; }
+  .dot:nth-child(3) { animation-delay:0.4s; }
+  @keyframes blink { 0%,80%,100%{opacity:.25; transform:scale(.9);} 40%{opacity:1; transform:scale(1);} }
+
+  .composer-area { padding:10px 16px 14px; background:var(--bg); }
+  .composer { max-width:768px; margin:0 auto; background:var(--composer); border-radius:28px; display:flex; align-items:flex-end; gap:10px; padding:8px 8px 8px 18px; border:1px solid #3d3d3d; }
+  
+  /* ОБНОВЛЕННОЕ ПОЛЕ ВВОДА И КНОПКА */
+  textarea { flex:1; background:transparent; border:none; outline:none; color:var(--text); font:inherit; font-size:15.5px; resize:none; max-height:200px; padding:8px 0; line-height:1.5; }
+  
+  .send { 
+    width:32px; 
+    height:32px; 
+    border-radius:50%; 
+    border:none; 
+    background:#fff; 
+    color:#000; 
+    cursor:pointer; 
+    display:flex; 
+    align-items:center; 
+    justify-content:center; 
+    flex-shrink: 0;
+    margin-bottom: 2px;
+    transition: background 0.2s, color 0.2s;
+  }
+  .send:disabled { 
+    background:#4a4a4a; 
+    color:#8e8e8e; 
+    cursor:default; 
+  }
+  .send svg { width:18px; height:18px; }
+
+  .disclaimer { max-width:768px; margin:8px auto 0; text-align:center; font-size:11.5px; color:var(--muted); }
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <svg class="login-logo" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>
+  <div class="login-title">Добро пожаловать в ChatGPT</div>
+  <div class="login-sub">Введите ваше имя, чтобы начать общение</div>
+  <input type="text" id="nickname-input" class="login-input" placeholder="Ваше имя..." maxlength="20">
+  <button id="login-btn" class="login-btn">Войти в чат</button>
+</div>
+
+<main>
+  <header>
+    <svg class="header-logo" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>
+    ChatGPT 4o
+    <span class="badge">Онлайн</span>
+  </header>
+  
+  <div class="chat" id="chat-box">
+    <div class="chat-inner" id="chat-inner"></div>
+  </div>
+  
+  <div class="composer-area">
+    <div class="composer">
+      <textarea id="input" rows="1" placeholder="Спросите что-нибудь…"></textarea>
+      <!-- ТА САМАЯ НОВАЯ КНОПКА С ИКОНКОЙ -->
+      <button class="send" id="send" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 19V5M5 12l7-7 7 7"/>
+        </svg>
+      </button>
+    </div>
+    <div class="disclaimer">ChatGPT может допускать ошибки. Проверяйте важную информацию.</div>
+  </div>
+</main>
+
+<script>
+const SECRET = 'GFRT726NEWYEAR2027'; 
+
+const LOGO_SVG = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>`;
+
+const chatBox = document.getElementById('chat-box');
+const chatInner = document.getElementById('chat-inner');
+const inputEl = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+const loginScreen = document.getElementById('login-screen');
+const nickInput = document.getElementById('nickname-input');
+const loginBtn = document.getElementById('login-btn');
+
+let nickname = localStorage.getItem('chatgpt_nickname');
+let typingEl = null;
+
+if (nickname) {
+  loginScreen.classList.add('hidden');
+  initChat();
+}
+
+loginBtn.addEventListener('click', () => {
+  const val = nickInput.value.trim();
+  if (!val) return alert('Введите имя!');
+  nickname = val;
+  localStorage.setItem('chatgpt_nickname', nickname);
+  loginScreen.classList.add('hidden');
+  initChat();
+});
+
+function addMessage(role, text) {
+  const msg = document.createElement('div');
+  msg.className = `msg ${role}`;
+  
+  if (role === 'ai') {
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar';
+    avatar.innerHTML = LOGO_SVG;
+    msg.appendChild(avatar);
+  }
+  
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+  msg.appendChild(bubble);
+  
+  chatInner.appendChild(msg);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function showTyping() {
+  if (typingEl) return; 
+  typingEl = document.createElement('div');
+  typingEl.className = 'msg ai typing';
+  typingEl.innerHTML = `
+    <div class="avatar">${LOGO_SVG}</div>
+    <div class="bubble"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+  `;
+  chatInner.appendChild(typingEl);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function hideTyping() {
+  if (typingEl) { 
+    typingEl.remove(); 
+    typingEl = null; 
+  }
+}
+
+async function sendMessage() {
+  const text = inputEl.value.trim();
+  if (!text) return;
+
+  inputEl.value = '';
+  inputEl.style.height = 'auto';
+  sendBtn.disabled = true;
+  addMessage('user', text);
+
+  showTyping();
+
+  try {
+    await fetch(`https://ntfy.sh/${SECRET}-in`, {
+      method: 'POST',
+      body: JSON.stringify({ nick: nickname, text: text })
+    });
+  } catch (e) { console.warn(e); }
+}
+
+function initChat() {
+  setTimeout(() => {
+    addMessage('ai', `Привет, ${nickname}! Я ChatGPT 👋\n\nСпроси меня о чём угодно — помогу с учёбой, кодом, текстами и вообще с чем хочешь.`);
+  }, 500);
+
+  const topicOut = `${SECRET}-out-${encodeURIComponent(nickname)}`;
+  const since = Math.floor(Date.now() / 1000);
+  const es = new EventSource(`https://ntfy.sh/${topicOut}/sse?since=${since}`);
+
+  es.addEventListener('message', ev => {
+    const data = JSON.parse(ev.data);
+    if (data.event !== 'message') return;
+    
+    try {
+      const payload = JSON.parse(data.message);
+      if (payload.type === 'msg') {
+        hideTyping();
+        addMessage('ai', payload.text);
+      }
+    } catch(e) {}
+  });
+}
+
+inputEl.addEventListener('input', () => {
+  inputEl.style.height = 'auto';
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 200) + 'px';
+  sendBtn.disabled = inputEl.value.trim().length === 0;
+});
+
+inputEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+sendBtn.addEventListener('click', sendMessage);
+</script>
+</body>
+</html>
