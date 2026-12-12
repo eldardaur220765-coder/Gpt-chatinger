@@ -633,7 +633,9 @@ function addMessage(role, text) {
   }
   saveConversations();
   renderChatList();
-} {
+}
+
+function showTyping() {
   if (typingEl) return; 
   typingEl = document.createElement('div');
   typingEl.className = 'msg ai typing';
