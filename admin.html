@@ -162,7 +162,16 @@ const LEGACY_CHAT_ID = 'legacy';
 const STORAGE_KEY = 'gpt_chatinger_admin_sessions_v2';
 const SEEN_KEY = 'gpt_chatinger_admin_seen_events_v2';
 function getValidTopic(str) {
-  return Array.from(str).map(c => c.charCodeAt(0).toString(16)).join('');
+  // Короткий стабильный ID: темы ntfy ограничены 64 символами.
+  const value = String(str || '');
+  let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    h1 = Math.imul(h1 ^ code, 0x01000193);
+    h2 = Math.imul(h2 ^ (code + i), 0x85ebca6b);
+  }
+  return (h1 >>> 0).toString(16).padStart(8, '0') +
+         (h2 >>> 0).toString(16).padStart(8, '0');
 }
 
 const CHAT_FILE_META_PREFIX = 'GCHAT_FILE_V1:';
@@ -240,23 +249,13 @@ function renderChatAttachment(parent, rawAttachment) {
   name.rel = 'noopener noreferrer';
   name.download = attachment.name;
   name.textContent = attachment.name;
-  name.addEventListener('click', async event => {
-    event.preventDefault();
-    try {
-      const response = await fetch(attachment.url);
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      const blob = await response.blob();
-      const objectUrl = URL.createObjectURL(blob);
-      const downloadLink = document.createElement('a');
-      downloadLink.href = objectUrl;
-      downloadLink.download = attachment.name;
-      document.body.appendChild(downloadLink);
-      downloadLink.click();
-      downloadLink.remove();
-      setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
-    } catch (error) {
-      window.open(attachment.url, '_blank', 'noopener');
-    }
+  // Не используем fetch(): кросс-доменный CORS и блокировка popup
+  // мешали скачиванию на стороне получателя.
+  name.removeAttribute('download');
+  name.title = 'Открыть или скачать файл';
+  name.addEventListener('click', () => {
+    name.href = attachment.url;
+    name.target = '_blank';
   });
   const meta = document.createElement('span');
   meta.className = 'chat-attachment-meta';
