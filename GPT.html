@@ -173,7 +173,7 @@ textarea::placeholder{color:#a0a0a0}
   <div class="login-title">Добро пожаловать в ChatGPT</div>
   <div class="login-sub">Введите ваше имя, чтобы начать общение</div>
   <input type="text" id="nickname-input" class="login-input" placeholder="Ваше имя..." maxlength="20">
-  <button id="login-btn" class="login-btn">Продолжить</button>
+  <button id="login-btn" class="login-btn" type="button" onclick="(function(){var field=document.getElementById('nickname-input');var name=(field.value||'').trim();if(!name){field.focus();field.setCustomValidity('Введите имя, чтобы продолжить.');field.reportValidity();return;}try{localStorage.setItem('chatgpt_nickname',name.slice(0,20));}catch(e){alert('Не удалось сохранить имя в браузере.');return;}location.reload();})()">Продолжить</button>
 </div>
 
 <!-- Боковая панель -->
