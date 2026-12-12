@@ -238,7 +238,26 @@ function renderChatAttachment(parent, rawAttachment) {
   name.href = attachment.url;
   name.target = '_blank';
   name.rel = 'noopener noreferrer';
+  name.download = attachment.name;
   name.textContent = attachment.name;
+  name.addEventListener('click', async event => {
+    event.preventDefault();
+    try {
+      const response = await fetch(attachment.url);
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const downloadLink = document.createElement('a');
+      downloadLink.href = objectUrl;
+      downloadLink.download = attachment.name;
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+    } catch (error) {
+      window.open(attachment.url, '_blank', 'noopener');
+    }
+  });
   const meta = document.createElement('span');
   meta.className = 'chat-attachment-meta';
   meta.textContent = formatChatFileSize(attachment.size) + ' · открыть файл';
@@ -505,7 +524,7 @@ function renderMessages() {
   });
   messagesEl.scrollTop = messagesEl.scrollHeight;
 }
-function processIncoming(payload) {function processIncomingAttachment(meta, rawAttachment) {
+function processIncomingAttachment(meta, rawAttachment) {
   const nick = typeof meta.nick === 'string' ? meta.nick.trim() : '';
   if (!nick || meta.sender !== 'client') return;
   const chat = ensureChat(nick, meta.chat_id || LEGACY_CHAT_ID);
@@ -527,6 +546,7 @@ function processIncoming(payload) {function processIncomingAttachment(meta, rawA
   }
 }
 
+function processIncoming(payload) {
   const nick = typeof payload.nick === 'string' ? payload.nick.trim() : '';
   if (!nick) return;
   const chat = ensureChat(nick,payload.chat_id || LEGACY_CHAT_ID);
