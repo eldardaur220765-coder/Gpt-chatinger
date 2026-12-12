@@ -552,14 +552,32 @@ if (nickname) {
   initChat();
 }
 
-loginBtn.addEventListener('click', () => {
+function submitNickname() {
   const val = nickInput.value.trim();
-  if (!val) return alert('Введите имя!');
-  nickname = val;
-  localStorage.setItem('chatgpt_nickname', nickname);
-  updateAccountUI();
+  if (!val) {
+    nickInput.focus();
+    nickInput.setCustomValidity('Введите имя, чтобы продолжить.');
+    nickInput.reportValidity();
+    return;
+  }
+  nickInput.setCustomValidity('');
+  nickname = val.slice(0, 20);
+  try { localStorage.setItem('chatgpt_nickname', nickname); }
+  catch (e) { console.warn('Не удалось сохранить имя:', e); }
+
+  // Не блокируем вход, если сервис сообщений временно недоступен.
   loginScreen.classList.add('hidden');
-  initChat();
+  updateAccountUI();
+  try { initChat(); }
+  catch (e) {
+    console.error('Ошибка запуска чата:', e);
+    alert('Чат открыт, но подключение не удалось. Обновите страницу и попробуйте снова.');
+  }
+}
+loginBtn.addEventListener('click', submitNickname);
+nickInput.addEventListener('input', () => nickInput.setCustomValidity(''));
+nickInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); submitNickname(); }
 });
 
 function renderWelcome() {
