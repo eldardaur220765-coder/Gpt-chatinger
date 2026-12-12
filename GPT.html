@@ -159,6 +159,10 @@ textarea::placeholder{color:#a0a0a0}
   .disclaimer{font-size:10px;margin-top:7px}
 }
 @media(max-width:370px){.welcome-grid{grid-template-columns:1fr}.welcome-screen{min-height:410px}}
+
+.history-item{width:100%;display:flex;align-items:center;gap:8px;text-align:left;border:0;background:transparent}
+.history-item .history-title{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis}
+.history-item .history-unread{flex:0 0 auto;min-width:18px;padding:2px 6px;border-radius:10px;background:#555;color:#fff;text-align:center;font-size:10px}
 </style></head>
 <body>
 
@@ -194,8 +198,8 @@ textarea::placeholder{color:#a0a0a0}
 
   <div class="sidebar-section">Ваши чаты</div>
   <div class="history-list" id="history-list">
-    <div class="history-date">Сегодня</div>
-    <button class="history-item active" id="current-chat-history" type="button">Новый чат</button>
+    <div class="history-date">Ваши чаты</div>
+    <div id="history-items"></div>
     <div class="history-empty" id="history-empty" hidden>Ничего не найдено</div>
   </div>
 
@@ -299,6 +303,8 @@ const ICON_STOP = `<rect x="7" y="7" width="10" height="10" rx="1" fill="current
 let nickname = localStorage.getItem('chatgpt_nickname');
 let typingEl = null;
 let eventStream = null;
+let conversations = [];
+let currentChatId = null;
 
 // --- Логика боковой панели и профиля ---
 const accountButton = document.getElementById('account-button');
@@ -356,28 +362,138 @@ profileModalBackdrop.addEventListener('click', e => {
   if (e.target === profileModalBackdrop) profileModalBackdrop.classList.remove('show');
 });
 document.getElementById('logout-btn').addEventListener('click', logout);
-document.getElementById('sidebar-search').addEventListener('input', e => {
-  const item = document.getElementById('current-chat-history');
-  const empty = document.getElementById('history-empty');
-  const query = e.target.value.trim().toLocaleLowerCase();
-  const match = item.textContent.toLocaleLowerCase().includes(query);
-  item.hidden = !match;
-  empty.hidden = match;
+document.getElementById('sidebar-search').addEventListener('input', renderChatList);
+document.getElementById('history-items').addEventListener('click', e => {
+  const item = e.target.closest('[data-chat-id]');
+  if (item) selectConversation(item.dataset.chatId);
 });
+
+
+function makeChatId() {
+  if (window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+}
+function conversationsStorageKey() {
+  return 'chatgpt_conversations_v2_' + encodeURIComponent(nickname || 'guest');
+}
+function activeChatStorageKey() {
+  return 'chatgpt_active_chat_v2_' + encodeURIComponent(nickname || 'guest');
+}
+function loadConversations() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(conversationsStorageKey()) || '[]');
+    if (!Array.isArray(saved)) return [];
+    return saved.filter(c => c && typeof c.id === 'string' && Array.isArray(c.messages))
+      .map(c => ({
+        id:c.id,
+        title:typeof c.title === 'string' ? c.title : 'Новый чат',
+        messages:c.messages.filter(m => m && (m.role === 'user' || m.role === 'ai') && typeof m.text === 'string'),
+        updatedAt:Number(c.updatedAt) || Date.now(),
+        unread:Number(c.unread) || 0
+      })).sort((x,y) => y.updatedAt - x.updatedAt);
+  } catch (e) {
+    console.warn('Не удалось прочитать локальную историю чатов:', e);
+    return [];
+  }
+}
+function saveConversations() {
+  if (!nickname) return;
+  try {
+    localStorage.setItem(conversationsStorageKey(), JSON.stringify(conversations));
+    if (currentChatId) localStorage.setItem(activeChatStorageKey(), currentChatId);
+  } catch (e) {
+    console.warn('Не удалось сохранить историю чатов:', e);
+  }
+}
+function getCurrentConversation() {
+  return conversations.find(c => c.id === currentChatId) || null;
+}
+function ensureConversation(chatId) {
+  let conversation = conversations.find(c => c.id === chatId);
+  if (!conversation) {
+    conversation = {id:chatId,title:'Новый чат',messages:[],updatedAt:Date.now(),unread:0};
+    conversations.unshift(conversation);
+  }
+  return conversation;
+}
+function renderChatList() {
+  const container = document.getElementById('history-items');
+  const empty = document.getElementById('history-empty');
+  if (!container || !empty) return;
+  const query = (document.getElementById('sidebar-search').value || '').trim().toLocaleLowerCase();
+  container.innerHTML = '';
+  let shown = 0;
+  [...conversations].sort((x,y) => y.updatedAt - x.updatedAt).forEach(conversation => {
+    if (query && !conversation.title.toLocaleLowerCase().includes(query)) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'history-item' + (conversation.id === currentChatId ? ' active' : '');
+    button.dataset.chatId = conversation.id;
+    const title = document.createElement('span');
+    title.className = 'history-title';
+    title.textContent = conversation.title || 'Новый чат';
+    button.appendChild(title);
+    if (conversation.unread > 0) {
+      const badge = document.createElement('span');
+      badge.className = 'history-unread';
+      badge.textContent = conversation.unread > 99 ? '99+' : String(conversation.unread);
+      button.appendChild(badge);
+    }
+    container.appendChild(button);
+    shown++;
+  });
+  empty.hidden = shown > 0;
+}
+function renderConversation() {
+  chatInner.innerHTML = '';
+  const conversation = getCurrentConversation();
+  if (!conversation || conversation.messages.length === 0) {
+    renderWelcome();
+  } else {
+    conversation.messages.forEach(message => appendMessage(message.role, message.text));
+  }
+  chatBox.scrollTop = chatBox.scrollHeight;
+  renderChatList();
+}
+function stopCurrentGeneration() {
+  if (!typingEl) return;
+  const stoppedChatId = currentChatId;
+  hideTyping();
+  fetch('https://ntfy.sh/' + SECRET + '-in', {
+    method:'POST',
+    body:JSON.stringify({nick:nickname,chat_id:stoppedChatId,type:'stop'})
+  }).catch(() => {});
+}
+function createConversation() {
+  stopCurrentGeneration();
+  const conversation = {id:makeChatId(),title:'Новый чат',messages:[],updatedAt:Date.now(),unread:0};
+  conversations.unshift(conversation);
+  currentChatId = conversation.id;
+  saveConversations();
+  renderConversation();
+  if (window.matchMedia('(max-width: 760px)').matches) closeSidebarPanel();
+}
+function selectConversation(chatId) {
+  if (!chatId || chatId === currentChatId) {
+    if (window.matchMedia('(max-width: 760px)').matches) closeSidebarPanel();
+    return;
+  }
+  stopCurrentGeneration();
+  currentChatId = chatId;
+  const conversation = getCurrentConversation();
+  if (conversation) conversation.unread = 0;
+  saveConversations();
+  renderConversation();
+  if (window.matchMedia('(max-width: 760px)').matches) closeSidebarPanel();
+}
 
 // --- Логика нового чата ---
 function startNewChat() {
-  closeSidebarPanel();
-  hideTyping();
-  chatInner.innerHTML = '';
   inputEl.value = '';
   inputEl.style.height = 'auto';
   sendBtn.disabled = true;
-  document.getElementById('current-chat-history').textContent = 'Новый чат';
   document.getElementById('sidebar-search').value = '';
-  document.getElementById('current-chat-history').hidden = false;
-  document.getElementById('history-empty').hidden = true;
-  renderWelcome();
+  createConversation();
 }
 newChatBtn.addEventListener('click', startNewChat);
 document.getElementById('header-new-chat-btn').addEventListener('click', startNewChat);
@@ -451,45 +567,42 @@ function renderWelcome() {
   document.getElementById('profile-name').textContent = nickname || 'Пользователь';
 }
 
-function addMessage(role, text) {
+function appendMessage(role, text) {
   chatInner.querySelector('.welcome-screen')?.remove();
   const msg = document.createElement('div');
-  msg.className = `msg ${role}`;
-  
+  msg.className = 'msg ' + role;
   if (role === 'ai') {
     const avatarWrap = document.createElement('div');
     avatarWrap.className = 'avatar-wrap';
     avatarWrap.innerHTML = LOGO_SVG;
     msg.appendChild(avatarWrap);
   }
-  
   const bubbleWrap = document.createElement('div');
   bubbleWrap.style.display = 'flex';
   bubbleWrap.style.flexDirection = 'column';
-
   const bubble = document.createElement('div');
   bubble.className = 'bubble';
-  
-  if (role === 'ai') {
-    bubble.innerHTML = marked.parse(text);
-  } else {
-    bubble.textContent = text;
-  }
-  
+  if (role === 'ai') bubble.innerHTML = marked.parse(text);
+  else bubble.textContent = text;
   bubbleWrap.appendChild(bubble);
-
-  if (role === 'ai') {
-    bubbleWrap.insertAdjacentHTML('beforeend', ACTION_SVG);
-  }
-
+  if (role === 'ai') bubbleWrap.insertAdjacentHTML('beforeend', ACTION_SVG);
   msg.appendChild(bubbleWrap);
   chatInner.appendChild(msg);
-  
   if (typingEl) chatInner.appendChild(typingEl);
   chatBox.scrollTop = chatBox.scrollHeight;
 }
-
-function showTyping() {
+function addMessage(role, text) {
+  appendMessage(role, text);
+  const conversation = getCurrentConversation();
+  if (!conversation) return;
+  conversation.messages.push({role:role,text:text,createdAt:Date.now()});
+  conversation.updatedAt = Date.now();
+  if (role === 'user' && conversation.title === 'Новый чат') {
+    conversation.title = text.length > 38 ? text.slice(0,38) + '…' : text;
+  }
+  saveConversations();
+  renderChatList();
+} {
   if (typingEl) return; 
   typingEl = document.createElement('div');
   typingEl.className = 'msg ai typing';
@@ -514,60 +627,74 @@ function hideTyping() {
 }
 
 async function sendMessage() {
+  const conversation = getCurrentConversation();
   if (typingEl) {
+    const stoppedChatId = currentChatId;
     hideTyping();
     try {
-      await fetch(`https://ntfy.sh/${SECRET}-in`, {
-        method: 'POST',
-        body: JSON.stringify({ nick: nickname, type: 'stop' })
+      await fetch('https://ntfy.sh/' + SECRET + '-in', {
+        method:'POST',
+        body:JSON.stringify({nick:nickname,chat_id:stoppedChatId,type:'stop'})
       });
-    } catch(e) {}
+    } catch (e) {}
     return;
   }
-
   const text = inputEl.value.trim();
-  if (!text) return;
-
+  if (!text || !conversation) return;
   inputEl.value = '';
   inputEl.style.height = 'auto';
   sendBtn.disabled = true;
   addMessage('user', text);
-  const titleItem = document.getElementById('current-chat-history');
-  if (titleItem.textContent === 'Новый чат') {
-    titleItem.textContent = text.length > 32 ? text.slice(0, 32) + '…' : text;
-  }
-
   showTyping();
-
   try {
-    await fetch(`https://ntfy.sh/${SECRET}-in`, {
-      method: 'POST',
-      body: JSON.stringify({ nick: nickname, text: text })
+    await fetch('https://ntfy.sh/' + SECRET + '-in', {
+      method:'POST',
+      body:JSON.stringify({nick:nickname,chat_id:conversation.id,text:text})
     });
-  } catch (e) { console.warn(e); }
+  } catch (e) {
+    console.warn(e);
+  }
 }
-
 function initChat() {
-  renderWelcome();
+  conversations = loadConversations();
+  const savedActiveId = localStorage.getItem(activeChatStorageKey());
+  let activeConversation = conversations.find(c => c.id === savedActiveId);
+  if (!activeConversation) activeConversation = conversations[0] || null;
+  if (!activeConversation) {
+    activeConversation = {id:makeChatId(),title:'Новый чат',messages:[],updatedAt:Date.now(),unread:0};
+    conversations.unshift(activeConversation);
+  }
+  currentChatId = activeConversation.id;
+  saveConversations();
+  updateAccountUI();
+  renderConversation();
 
   if (eventStream) eventStream.close();
-  const topicOut = `${SECRET}-out-${getValidTopic(nickname)}`;
-  eventStream = new EventSource(`https://ntfy.sh/${topicOut}/sse?since=10m`);
-
+  const topicOut = SECRET + '-out-' + getValidTopic(nickname);
+  eventStream = new EventSource('https://ntfy.sh/' + topicOut + '/sse?since=10m');
   eventStream.addEventListener('message', ev => {
-    const data = JSON.parse(ev.data);
-    if (data.event !== 'message') return;
-    
     try {
+      const data = JSON.parse(ev.data);
+      if (data.event !== 'message') return;
       const payload = JSON.parse(data.message);
-      if (payload.type === 'msg') {
+      if (payload.type !== 'msg' || typeof payload.text !== 'string') return;
+      const chatId = payload.chat_id || currentChatId;
+      const conversation = ensureConversation(chatId);
+      conversation.updatedAt = Date.now();
+      if (chatId === currentChatId) {
         hideTyping();
         addMessage('ai', payload.text);
+      } else {
+        conversation.messages.push({role:'ai',text:payload.text,createdAt:Date.now()});
+        conversation.unread = (conversation.unread || 0) + 1;
+        saveConversations();
+        renderChatList();
       }
-    } catch(e) {}
+    } catch (e) {
+      console.warn('Ошибка входящего сообщения:', e);
+    }
   });
 }
-
 chatInner.addEventListener('click', e => {
   const card = e.target.closest('[data-prompt]');
   if (!card) return;
