@@ -172,6 +172,63 @@ textarea::placeholder{color:#a0a0a0}
 .winter-snowplow{position:absolute;left:0;bottom:calc(100% - 2px);width:78px;height:39px;opacity:0;pointer-events:none;z-index:4;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35));will-change:transform,opacity}
 .winter-snowplow svg{display:block;width:100%;height:100%;overflow:visible}
 @media(prefers-reduced-motion:reduce){.winter-snowbank{transition:none}}
+
+/* Зимняя анимация: снег и очистка строки ввода */
+.winter-snowfall{
+  position:fixed;inset:0;width:100%;height:100%;
+  z-index:500;pointer-events:none;opacity:.9;
+}
+.winter-snowline{
+  position:absolute;left:8px;right:8px;top:-13px;height:25px;
+  z-index:8;pointer-events:none;overflow:visible;
+}
+.winter-snow-build{
+  position:absolute;left:0;right:0;bottom:0;height:17px;
+  transform:scaleY(0);transform-origin:bottom center;
+  animation:winter-bank-grow 18s linear infinite;
+}
+.winter-snow-shape{
+  position:absolute;inset:0;
+  border-radius:55% 48% 3px 3px / 72% 65% 3px 3px;
+  background:
+    radial-gradient(ellipse at 14% 100%,rgba(255,255,255,.98) 0 24%,transparent 26%),
+    radial-gradient(ellipse at 34% 100%,#f8fcff 0 34%,transparent 36%),
+    radial-gradient(ellipse at 62% 100%,#e9f5ff 0 31%,transparent 33%),
+    radial-gradient(ellipse at 86% 100%,#fff 0 26%,transparent 29%),
+    linear-gradient(180deg,#f8fcff,#d6eafa 82%,#bad6ed);
+  box-shadow:0 -2px 6px rgba(210,235,255,.24);
+  transform:scaleX(1);transform-origin:right center;
+  animation:winter-bank-clear 18s linear infinite;
+}
+.winter-plow{
+  position:absolute;left:-64px;bottom:-2px;width:54px;height:31px;
+  opacity:0;z-index:2;
+  animation:winter-plow-run 18s linear infinite;
+}
+.winter-plow svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+@keyframes winter-bank-grow{
+  0%,4%{transform:scaleY(0);opacity:0}
+  54%{transform:scaleY(1);opacity:1}
+  69%{transform:scaleY(1);opacity:1}
+  86%{transform:scaleY(0);opacity:0}
+  100%{transform:scaleY(0);opacity:0}
+}
+@keyframes winter-bank-clear{
+  0%,69%{transform:scaleX(1);opacity:1}
+  86%{transform:scaleX(0);opacity:0}
+  100%{transform:scaleX(0);opacity:0}
+}
+@keyframes winter-plow-run{
+  0%,69%{left:-64px;opacity:0}
+  71%{left:-36px;opacity:1}
+  85%{left:calc(100% + 12px);opacity:1}
+  87%,100%{left:calc(100% + 12px);opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .winter-snowline{display:none}
+  .winter-snowfall{opacity:.35}
+}
+
 </style></head>
 <body>
 <canvas id="winter-snow-canvas" class="winter-snow-canvas" aria-hidden="true"></canvas>
@@ -254,7 +311,31 @@ textarea::placeholder{color:#a0a0a0}
   <div class="chat" id="chat-box"><div class="chat-inner" id="chat-inner"></div></div>
   
   <div class="composer-area">
-    <div class="composer">
+    <div class="composer" style="position:relative;">
+      
+<div class="winter-snowline" aria-hidden="true">
+  <div class="winter-snow-build"><div class="winter-snow-shape"></div></div>
+  <div class="winter-plow">
+    <svg viewBox="0 0 64 36" xmlns="http://www.w3.org/2000/svg">
+      <path d="M3 19 12 16 15 28 5 30Z" fill="#dbeaf6" stroke="#9cb8cf" stroke-width="1.2"/>
+      <path d="m3 19 11-2 2 4-11 3Z" fill="#f3f8fc"/>
+      <path d="M14 23 48 23 53 29 13 29Z" fill="#263544"/>
+      <path d="M17 16h31l5 8H15Z" fill="#2f86bf"/>
+      <path d="M27 6h14l7 11H24Z" fill="#3c9bd4" stroke="#bfe7ff" stroke-width="1"/>
+      <path d="M29 8h10l4 7H27Z" fill="#bce9ff"/>
+      <path d="M18 17h8v6h-8Z" fill="#236b9d"/>
+      <path d="M45 18h8v5h-8Z" fill="#f2a83b"/>
+      <path d="M33 4h5v3h-5Z" rx="1" fill="#ffcf59"/>
+      <path d="M11 25 4 28 2 31 13 31 17 28Z" fill="#dfeef8" stroke="#91b1ca" stroke-width="1"/>
+      <circle cx="23" cy="29" r="3.1" fill="#17212c" stroke="#8ca7bb" stroke-width="1.2"/>
+      <circle cx="44" cy="29" r="3.1" fill="#17212c" stroke="#8ca7bb" stroke-width="1.2"/>
+      <circle cx="23" cy="29" r="1" fill="#b8d5e8"/>
+      <circle cx="44" cy="29" r="1" fill="#b8d5e8"/>
+      <path d="M52 22 60 19 62 22 56 26 52 26Z" fill="#f0b84c" stroke="#c28a2e" stroke-width=".8"/>
+      <path d="M17 15h5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>
+    </svg>
+  </div>
+</div>
       <textarea id="input" rows="1" placeholder="Спросите что-нибудь…"></textarea>
       <button class="send" id="send" disabled>
         <svg id="send-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -851,5 +932,72 @@ sendBtn.addEventListener('click', sendMessage);
 })();
 </script>
 
+
+<script>
+(() => {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'winter-snowfall';
+  canvas.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(canvas);
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
+  let flakes = [];
+
+  function makeFlake(randomY) {
+    return {
+      x: Math.random() * width,
+      y: randomY ? Math.random() * height : -8,
+      radius: 0.7 + Math.random() * 2.1,
+      speed: 0.55 + Math.random() * 1.25,
+      drift: (Math.random() - 0.5) * 0.55,
+      phase: Math.random() * Math.PI * 2,
+      opacity: 0.36 + Math.random() * 0.55
+    };
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 1.6);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = width < 600 ? 42 : 76;
+    flakes = Array.from({ length: count }, () => makeFlake(true));
+  }
+
+  function frame() {
+    ctx.clearRect(0, 0, width, height);
+    for (const flake of flakes) {
+      flake.y += flake.speed;
+      flake.x += flake.drift + Math.sin(flake.y * 0.012 + flake.phase) * 0.28;
+
+      if (flake.y > height + 8) {
+        Object.assign(flake, makeFlake(false));
+      }
+      if (flake.x < -8) flake.x = width + 8;
+      if (flake.x > width + 8) flake.x = -8;
+
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(245,250,255,' + flake.opacity + ')';
+      ctx.shadowColor = 'rgba(220,240,255,.55)';
+      ctx.shadowBlur = flake.radius > 1.8 ? 4 : 1;
+      ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener('resize', resize, { passive: true });
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>
