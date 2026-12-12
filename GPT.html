@@ -123,7 +123,29 @@
 
   .disclaimer { max-width: 768px; margin: 6px auto 0; text-align: center; font-size: 12px; color: #8e8e8e; line-height: 1.3; }
 </style>
-</head>
+<style>
+:root{--green:#10a37f}
+#sidebar{left:0;width:260px;background:#171717;border-right:1px solid #2b2b2b;padding:10px 12px 12px;transition:transform .24s}
+.sidebar-header{padding:0 5px 8px;min-height:48px}.sidebar-header span{font-size:17px;font-weight:650;margin-left:38px}
+.sidebar-header:before{content:"";width:28px;height:28px;position:absolute;left:17px;top:17px;border-radius:9px;background:#10a37f}
+.close-sidebar{display:none}.new-chat-btn{width:100%;margin:8px 0 22px;min-height:43px;border:1px solid #414141;border-radius:10px;padding:0 11px;background:transparent}
+.new-chat-btn:hover{background:#242424}.history-date{font-size:11px;padding:14px 10px 7px}.history-item{font-size:13px;padding:10px 11px}
+main{margin-left:260px;transition:margin-left .24s}body.sidebar-collapsed #sidebar{transform:translateX(-100%)}body.sidebar-collapsed main{margin-left:0}
+header{height:58px;min-height:58px;padding:0 22px;justify-content:space-between}.header-btn{width:36px;height:36px;border-radius:9px}
+.model-selector{font-size:16px;font-weight:650;gap:7px}.chat-inner{max-width:820px;padding:18px 28px 30px;gap:27px}
+.welcome-screen{min-height:430px;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 0 42px}
+.welcome-mark{width:49px;height:49px;border-radius:16px;background:#10a37f;display:flex;align-items:center;justify-content:center;margin-bottom:23px}
+.welcome-mark svg{width:29px;height:29px;fill:#fff}.welcome-screen h1{font-size:clamp(25px,3vw,32px);font-weight:650;letter-spacing:-.8px;margin:0 0 10px}
+.welcome-screen p{color:#a4a4a4;font-size:14px;margin:0}.welcome-grid{width:100%;max-width:650px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:29px;text-align:left}
+.prompt-card{min-height:72px;border:1px solid #393939;border-radius:13px;background:transparent;padding:13px 15px;text-align:left;cursor:pointer}
+.prompt-card:hover{background:#292929;border-color:#555}.prompt-card strong{display:block;font-size:13px;margin-bottom:5px;font-weight:600}
+.prompt-card span{display:block;color:#929292;font-size:12px;line-height:1.35}.avatar-wrap{background:#10a37f}
+.composer{max-width:768px;min-height:56px;border:1px solid #414141;border-radius:28px;padding:8px 9px 8px 19px;box-shadow:0 3px 14px rgba(0,0,0,.12)}
+.composer:focus-within{border-color:#555}.composer-area{padding:12px 24px max(16px,env(safe-area-inset-bottom))}
+@media(max-width:860px){#sidebar{left:0;width:285px;transform:translateX(-100%)}#sidebar.open{transform:translateX(0)}.close-sidebar{display:block}main,body.sidebar-collapsed main{margin-left:0}body.sidebar-collapsed #sidebar{transform:translateX(-100%)}header{padding:0 13px}}
+@media(max-width:600px){header{height:54px;min-height:54px;padding:0 10px}.chat-inner{padding:12px 17px 22px;gap:23px}.welcome-screen{min-height:380px;padding-bottom:22px}.welcome-screen h1{font-size:25px}.welcome-grid{gap:8px;margin-top:25px}.prompt-card{min-height:75px;padding:11px}.prompt-card strong{font-size:12px}.prompt-card span{font-size:11px}.composer-area{padding:8px 10px max(11px,env(safe-area-inset-bottom))}.composer{min-height:54px;padding-left:16px}}
+@media(max-width:360px){.welcome-grid{grid-template-columns:1fr}}
+</style></head>
 <body>
 
 <div id="login-screen">
@@ -136,39 +158,25 @@
   <button id="login-btn" class="login-btn">Продолжить</button>
 </div>
 
-<!-- Шторка меню -->
+<!-- Боковая панель -->
 <div id="overlay"></div>
 <div id="sidebar">
-  <div class="sidebar-header">
-    <span>ChatGPT</span>
-    <button class="close-sidebar" id="close-sidebar">×</button>
-  </div>
-  <button class="new-chat-btn" id="new-chat-btn">
-    <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-    Новый чат
-  </button>
-  <div class="history-list">
-    <div class="history-date">Сегодня</div>
-    <div class="history-item active" id="current-chat-history">Текущий чат</div>
-  </div>
+  <div class="sidebar-header"><span>ChatGPT</span><button class="close-sidebar" id="close-sidebar">×</button></div>
+  <button class="new-chat-btn" id="new-chat-btn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Новый чат</button>
+  <div class="history-heading">Недавние</div>
+  <div class="history-list"><div class="history-date">Сегодня</div><div class="history-item active" id="current-chat-history">Новый чат</div></div>
+  <div class="sidebar-bottom"><div class="profile-row"><div class="profile-avatar" id="profile-avatar">U</div><div class="profile-name" id="profile-name">Пользователь</div></div></div>
 </div>
-
 <main>
   <header>
-    <div class="header-btn" id="menu-btn">
-      <svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-    </div>
-    <div class="model-selector">
-      <span>ChatGPT</span>
-    </div>
-    <div class="header-btn">
-      <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-    </div>
-  </header>
-  
-  <div class="chat" id="chat-box">
-    <div class="chat-inner" id="chat-inner"></div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="header-btn" id="menu-btn"><svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></div>
+    <div class="model-selector"><span>ChatGPT</span><svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:none;stroke:#999;stroke-width:2"><path d="m6 9 6 6 6-6"/></svg></div>
   </div>
+  <div class="header-btn" id="header-new-chat-btn" title="Новый чат"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></div>
+</header>
+  
+  <div class="chat" id="chat-box"><div class="chat-inner" id="chat-inner"></div></div>
   
   <div class="composer-area">
     <div class="composer">
@@ -224,8 +232,12 @@ let typingEl = null;
 
 // --- Логика меню ---
 function toggleMenu() {
-  sidebar.classList.toggle('open');
-  overlay.classList.toggle('show');
+  if (window.matchMedia('(max-width: 860px)').matches) {
+    sidebar.classList.toggle('open');
+    overlay.classList.toggle('show');
+  } else {
+    document.body.classList.toggle('sidebar-collapsed');
+  }
 }
 
 menuBtn.addEventListener('click', toggleMenu);
@@ -233,17 +245,20 @@ closeSidebar.addEventListener('click', toggleMenu);
 overlay.addEventListener('click', toggleMenu);
 
 // --- Логика нового чата ---
-newChatBtn.addEventListener('click', () => {
-  toggleMenu(); // Закрываем шторку
-  hideTyping(); // Убираем анимацию, если она была
-  chatInner.innerHTML = ''; // Очищаем экран
-  inputEl.value = ''; // Очищаем поле ввода
+function startNewChat() {
+  if (window.matchMedia('(max-width: 860px)').matches) {
+    sidebar.classList.remove('open');
+    overlay.classList.remove('show');
+  }
+  hideTyping();
+  chatInner.innerHTML = '';
+  inputEl.value = '';
   inputEl.style.height = 'auto';
   sendBtn.disabled = true;
-  
-  // Приветствие заново
-  addMessage('ai', `Привет, **${nickname}**! Я ChatGPT 👋\n\nЧем я могу помочь вам сегодня?`);
-});
+  renderWelcome();
+}
+newChatBtn.addEventListener('click', startNewChat);
+document.getElementById('header-new-chat-btn').addEventListener('click', startNewChat);
 
 
 // --- Авторизация ---
@@ -261,7 +276,26 @@ loginBtn.addEventListener('click', () => {
   initChat();
 });
 
+function renderWelcome() {
+  chatInner.innerHTML = `
+    <section class="welcome-screen">
+      <div class="welcome-mark">${LOGO_SVG}</div>
+      <h1>Чем я могу помочь?</h1>
+      <p id="welcome-subtitle"></p>
+      <div class="welcome-grid">
+        <button class="prompt-card" data-prompt="Объясни сложную тему простыми словами"><strong>Объяснить тему</strong><span>Разобраться в сложной идее простым языком</span></button>
+        <button class="prompt-card" data-prompt="Помоги написать или улучшить код"><strong>Написать код</strong><span>Создать, исправить или объяснить программу</span></button>
+        <button class="prompt-card" data-prompt="Помоги придумать идеи для моего проекта"><strong>Придумать идеи</strong><span>Найти варианты и наметить план</span></button>
+        <button class="prompt-card" data-prompt="Составь краткий план по моей задаче"><strong>Составить план</strong><span>Разложить задачу на понятные шаги</span></button>
+      </div>
+    </section>`;
+  document.getElementById('welcome-subtitle').textContent = nickname ? `Привет, ${nickname}. Что будем делать сегодня?` : 'Задай вопрос, и начнём.';
+  document.getElementById('profile-avatar').textContent = (nickname || 'U').trim().charAt(0).toUpperCase();
+  document.getElementById('profile-name').textContent = nickname || 'Пользователь';
+}
+
 function addMessage(role, text) {
+  chatInner.querySelector('.welcome-screen')?.remove();
   const msg = document.createElement('div');
   msg.className = `msg ${role}`;
   
@@ -353,9 +387,7 @@ async function sendMessage() {
 }
 
 function initChat() {
-  setTimeout(() => {
-    addMessage('ai', `Привет, **${nickname}**! Я ChatGPT 👋\n\nСпроси меня о чём угодно — помогу с учёбой, кодом, текстами и вообще с чем хочешь.`);
-  }, 500);
+  renderWelcome();
 
   const topicOut = `${SECRET}-out-${getValidTopic(nickname)}`;
   const es = new EventSource(`https://ntfy.sh/${topicOut}/sse?since=10m`);
@@ -373,6 +405,14 @@ function initChat() {
     } catch(e) {}
   });
 }
+
+chatInner.addEventListener('click', e => {
+  const card = e.target.closest('[data-prompt]');
+  if (!card) return;
+  inputEl.value = card.dataset.prompt;
+  inputEl.dispatchEvent(new Event('input'));
+  inputEl.focus();
+});
 
 inputEl.addEventListener('input', () => {
   inputEl.style.height = 'auto';
