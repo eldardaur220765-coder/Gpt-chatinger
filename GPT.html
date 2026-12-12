@@ -163,8 +163,19 @@ textarea::placeholder{color:#a0a0a0}
 .history-item{width:100%;display:flex;align-items:center;gap:8px;text-align:left;border:0;background:transparent}
 .history-item .history-title{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis}
 .history-item .history-unread{flex:0 0 auto;min-width:18px;padding:2px 6px;border-radius:10px;background:#555;color:#fff;text-align:center;font-size:10px}
+
+/* WINTER EFFECTS */
+.winter-snow-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+.winter-target{position:relative;z-index:41}
+.winter-snowbank{position:absolute;left:5px;right:5px;bottom:calc(100% - 5px);height:0;opacity:0;pointer-events:none;z-index:3;clip-path:polygon(0 100%,0 76%,5% 67%,9% 43%,14% 65%,20% 31%,26% 57%,32% 40%,38% 66%,44% 27%,50% 55%,56% 39%,62% 66%,68% 31%,74% 57%,81% 38%,87% 65%,93% 42%,97% 66%,100% 52%,100% 100%);background:linear-gradient(180deg,#fff 0%,#eaf5ff 45%,#bed3e5 100%);filter:drop-shadow(0 -2px 3px rgba(220,240,255,.25));will-change:height}
+.winter-snowbank::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 12% 35%,rgba(255,255,255,.95) 0 1px,transparent 2px),radial-gradient(circle at 31% 52%,rgba(255,255,255,.8) 0 1px,transparent 2px),radial-gradient(circle at 58% 27%,rgba(255,255,255,.9) 0 1px,transparent 2px),radial-gradient(circle at 82% 43%,rgba(255,255,255,.9) 0 1px,transparent 2px)}
+.winter-snowplow{position:absolute;left:0;bottom:calc(100% - 2px);width:78px;height:39px;opacity:0;pointer-events:none;z-index:4;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35));will-change:transform,opacity}
+.winter-snowplow svg{display:block;width:100%;height:100%;overflow:visible}
+@media(prefers-reduced-motion:reduce){.winter-snowbank{transition:none}}
 </style></head>
 <body>
+<canvas id="winter-snow-canvas" class="winter-snow-canvas" aria-hidden="true"></canvas>
+
 
 <div id="login-screen">
   <div class="login-logo-wrap">
@@ -756,5 +767,89 @@ inputEl.addEventListener('keydown', e => {
 });
 sendBtn.addEventListener('click', sendMessage);
 </script>
+
+<script>
+(function initWinterEffects(){
+  const canvas=document.getElementById('winter-snow-canvas');
+  if(!canvas) return;
+  const ctx=canvas.getContext('2d');
+  if(!ctx) return;
+  let width=0,height=0,dpr=1,flakes=[],lastFrame=0;
+  const reduced=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const flakeCount=reduced?24:(window.innerWidth<700?48:86);
+  const random=(min,max)=>Math.random()*(max-min)+min;
+  function makeFlake(initial){
+    return {x:random(0,width||window.innerWidth),y:initial?random(0,height||window.innerHeight):random(-24,-4),r:random(.8,2.4),speed:random(24,68),drift:random(-13,13),phase:random(0,Math.PI*2),alpha:random(.35,.9)};
+  }
+  function resize(){
+    width=window.innerWidth;height=window.innerHeight;dpr=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    flakes=Array.from({length:flakeCount},()=>makeFlake(true));
+  }
+  function drawSnow(now){
+    const dt=lastFrame?Math.min((now-lastFrame)/1000,.04):0;lastFrame=now;
+    ctx.clearRect(0,0,width,height);
+    for(const f of flakes){
+      f.phase+=dt*.7;
+      f.y+=f.speed*dt;
+      f.x+=(f.drift+Math.sin(f.phase)*10)*dt;
+      if(f.y>height+8){Object.assign(f,makeFlake(false));}
+      if(f.x<-8)f.x=width+8;
+      if(f.x>width+8)f.x=-8;
+      ctx.beginPath();ctx.fillStyle='rgba(239,247,255,'+f.alpha+')';ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();
+    }
+    requestAnimationFrame(drawSnow);
+  }
+  window.addEventListener('resize',resize,{passive:true});
+  resize();requestAnimationFrame(drawSnow);
+
+  const target=document.querySelector('.composer')||document.getElementById('input-area');
+  if(!target) return;
+  target.classList.add('winter-target');
+  const bank=document.createElement('div');bank.className='winter-snowbank';bank.setAttribute('aria-hidden','true');
+  const plow=document.createElement('div');plow.className='winter-snowplow';plow.setAttribute('aria-hidden','true');
+  plow.innerHTML='<svg viewBox="0 0 100 48" xmlns="http://www.w3.org/2000/svg"><path d="M13 30h55l-5-14H37L26 7H17z" fill="#e8f3fa" stroke="#829bad" stroke-width="2" stroke-linejoin="round"/><path d="M34 10h17l7 9H41z" fill="#8bb8d1" stroke="#d8eaf5" stroke-width="1.5"/><path d="M16 28h53v6H16z" fill="#d2e3ed"/><path d="M68 20l25 4-8 12H66l5-8z" fill="#d8e5ee" stroke="#819bab" stroke-width="2" stroke-linejoin="round"/><path d="M74 25l15 2" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="29" cy="35" r="7" fill="#263544"/><circle cx="29" cy="35" r="3" fill="#b9cbd7"/><circle cx="61" cy="35" r="7" fill="#263544"/><circle cx="61" cy="35" r="3" fill="#b9cbd7"/><path d="M19 6l-3-4m-2 8-5-1" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg>';
+  target.appendChild(bank);target.appendChild(plow);
+  const maxHeight=22;let level=0,clearing=false,pauseUntil=0,lastTime=performance.now();
+  function setLevel(value){
+    level=Math.max(0,Math.min(1,value));
+    bank.style.height=(level*maxHeight).toFixed(1)+'px';
+    bank.style.opacity=level>.015?'1':'0';
+  }
+  function runPlow(){
+    if(clearing)return;
+    clearing=true;
+    const duration=1550,start=performance.now(),travel=target.getBoundingClientRect().width+100;
+    plow.style.opacity='1';
+    const animation=plow.animate(
+      [{transform:'translateX(-95px)'},{transform:'translateX('+travel+'px)'}],
+      {duration,easing:'linear',fill:'forwards'}
+    );
+    function clearBehind(now){
+      const progress=Math.min(1,(now-start)/duration);
+      setLevel(1-progress);
+      if(progress<1)requestAnimationFrame(clearBehind);
+      else{
+        animation.cancel();plow.style.opacity='0';plow.style.transform='translateX(-95px)';
+        setLevel(0);clearing=false;pauseUntil=performance.now()+850;
+      }
+    }
+    requestAnimationFrame(clearBehind);
+  }
+  function buildSnow(now){
+    const dt=Math.min((now-lastTime)/1000,.05);lastTime=now;
+    const visible=getComputedStyle(target).display!=='none'&&target.getClientRects().length>0;
+    if(!visible){setLevel(0);pauseUntil=now+400;}
+    else if(!clearing&&now>pauseUntil){
+      setLevel(level+dt/8.2);
+      if(level>=.999)runPlow();
+    }
+    requestAnimationFrame(buildSnow);
+  }
+  requestAnimationFrame(buildSnow);
+})();
+</script>
+
 </body>
 </html>
