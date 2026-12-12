@@ -122,7 +122,7 @@ header{height:58px;min-height:58px;display:flex;align-items:center;justify-conte
 .dot{width:6px;height:6px;border-radius:50%;background:#a0a0a0;animation:blink 1.4s infinite}
 .dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
 @keyframes blink{0%,80%,100%{opacity:.2;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
-.composer-area{flex-shrink:0;width:100%;padding:12px 24px max(16px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(33,33,33,0),#212121 18%)}
+.composer-area{position:relative;flex-shrink:0;width:100%;padding:12px 24px max(16px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(33,33,33,0),#212121 18%)}
 .composer{width:100%;max-width:768px;min-height:56px;margin:0 auto;padding:8px 9px 8px 19px;display:flex;align-items:flex-end;gap:10px;background:#303030;border:1px solid #414141;border-radius:28px;box-shadow:0 3px 14px rgba(0,0,0,.12)}
 .composer:focus-within{border-color:#555}
 textarea{flex:1;min-width:0;max-height:190px;resize:none;padding:9px 0 8px;border:0;outline:0;background:transparent;color:var(--text);font-size:15px;line-height:1.5}
@@ -164,15 +164,6 @@ textarea::placeholder{color:#a0a0a0}
 .history-item .history-title{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis}
 .history-item .history-unread{flex:0 0 auto;min-width:18px;padding:2px 6px;border-radius:10px;background:#555;color:#fff;text-align:center;font-size:10px}
 
-/* WINTER EFFECTS */
-.winter-snow-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
-.winter-target{position:relative;z-index:41}
-.winter-snowbank{position:absolute;left:5px;right:5px;bottom:calc(100% - 5px);height:0;opacity:0;pointer-events:none;z-index:3;clip-path:polygon(0 100%,0 76%,5% 67%,9% 43%,14% 65%,20% 31%,26% 57%,32% 40%,38% 66%,44% 27%,50% 55%,56% 39%,62% 66%,68% 31%,74% 57%,81% 38%,87% 65%,93% 42%,97% 66%,100% 52%,100% 100%);background:linear-gradient(180deg,#fff 0%,#eaf5ff 45%,#bed3e5 100%);filter:drop-shadow(0 -2px 3px rgba(220,240,255,.25));will-change:height}
-.winter-snowbank::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 12% 35%,rgba(255,255,255,.95) 0 1px,transparent 2px),radial-gradient(circle at 31% 52%,rgba(255,255,255,.8) 0 1px,transparent 2px),radial-gradient(circle at 58% 27%,rgba(255,255,255,.9) 0 1px,transparent 2px),radial-gradient(circle at 82% 43%,rgba(255,255,255,.9) 0 1px,transparent 2px)}
-.winter-snowplow{position:absolute;left:0;bottom:calc(100% - 2px);width:78px;height:39px;opacity:0;pointer-events:none;z-index:4;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35));will-change:transform,opacity}
-.winter-snowplow svg{display:block;width:100%;height:100%;overflow:visible}
-@media(prefers-reduced-motion:reduce){.winter-snowbank{transition:none}}
-
 /* Зимняя анимация над строкой ввода */
 .snow-stage{
   position:absolute;left:0;right:0;top:-85vh;bottom:0;
@@ -189,7 +180,7 @@ textarea::placeholder{color:#a0a0a0}
 }
 </style></head>
 <body>
-<canvas id="winter-snow-canvas" class="winter-snow-canvas" aria-hidden="true"></canvas>
+
 
 
 <div id="login-screen">
@@ -784,90 +775,238 @@ inputEl.addEventListener('keydown', e => {
 sendBtn.addEventListener('click', sendMessage);
 </script>
 
-<script>
-(function initWinterEffects(){
-  const canvas=document.getElementById('winter-snow-canvas');
-  if(!canvas) return;
-  const ctx=canvas.getContext('2d');
-  if(!ctx) return;
-  let width=0,height=0,dpr=1,flakes=[],lastFrame=0;
-  const reduced=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const flakeCount=reduced?24:(window.innerWidth<700?48:86);
-  const random=(min,max)=>Math.random()*(max-min)+min;
-  function makeFlake(initial){
-    return {x:random(0,width||window.innerWidth),y:initial?random(0,height||window.innerHeight):random(-24,-4),r:random(.8,2.4),speed:random(24,68),drift:random(-13,13),phase:random(0,Math.PI*2),alpha:random(.35,.9)};
-  }
-  function resize(){
-    width=window.innerWidth;height=window.innerHeight;dpr=Math.min(window.devicePixelRatio||1,2);
-    canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-    flakes=Array.from({length:flakeCount},()=>makeFlake(true));
-  }
-  function drawSnow(now){
-    const dt=lastFrame?Math.min((now-lastFrame)/1000,.04):0;lastFrame=now;
-    ctx.clearRect(0,0,width,height);
-    for(const f of flakes){
-      f.phase+=dt*.7;
-      f.y+=f.speed*dt;
-      f.x+=(f.drift+Math.sin(f.phase)*10)*dt;
-      if(f.y>height+8){Object.assign(f,makeFlake(false));}
-      if(f.x<-8)f.x=width+8;
-      if(f.x>width+8)f.x=-8;
-      ctx.beginPath();ctx.fillStyle='rgba(239,247,255,'+f.alpha+')';ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();
-    }
-    requestAnimationFrame(drawSnow);
-  }
-  window.addEventListener('resize',resize,{passive:true});
-  resize();requestAnimationFrame(drawSnow);
 
-  const target=document.querySelector('.composer')||document.getElementById('input-area');
-  if(!target) return;
-  target.classList.add('winter-target');
-  const bank=document.createElement('div');bank.className='winter-snowbank';bank.setAttribute('aria-hidden','true');
-  const plow=document.createElement('div');plow.className='winter-snowplow';plow.setAttribute('aria-hidden','true');
-  plow.innerHTML='<svg viewBox="0 0 100 48" xmlns="http://www.w3.org/2000/svg"><path d="M13 30h55l-5-14H37L26 7H17z" fill="#e8f3fa" stroke="#829bad" stroke-width="2" stroke-linejoin="round"/><path d="M34 10h17l7 9H41z" fill="#8bb8d1" stroke="#d8eaf5" stroke-width="1.5"/><path d="M16 28h53v6H16z" fill="#d2e3ed"/><path d="M68 20l25 4-8 12H66l5-8z" fill="#d8e5ee" stroke="#819bab" stroke-width="2" stroke-linejoin="round"/><path d="M74 25l15 2" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="29" cy="35" r="7" fill="#263544"/><circle cx="29" cy="35" r="3" fill="#b9cbd7"/><circle cx="61" cy="35" r="7" fill="#263544"/><circle cx="61" cy="35" r="3" fill="#b9cbd7"/><path d="M19 6l-3-4m-2 8-5-1" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg>';
-  target.appendChild(bank);target.appendChild(plow);
-  const maxHeight=22;let level=0,clearing=false,pauseUntil=0,lastTime=performance.now();
-  function setLevel(value){
-    level=Math.max(0,Math.min(1,value));
-    bank.style.height=(level*maxHeight).toFixed(1)+'px';
-    bank.style.opacity=level>.015?'1':'0';
+
+
+
+<script>
+/* Снег копится на строке ввода; после появления сугроба его убирает мини-снегоуборщик. */
+function setupSnowfall(host, target) {
+  if (!host || !target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const stage = document.createElement('div');
+  stage.className = 'snow-stage';
+  stage.setAttribute('aria-hidden', 'true');
+  const canvas = document.createElement('canvas');
+  stage.appendChild(canvas);
+  host.insertBefore(stage, host.firstChild);
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) { stage.remove(); return; }
+
+  let width = 0, height = 0, dpr = 1;
+  let baseline = 0, startX = 0, endX = 0, binSize = 5, heights = [];
+  let particles = [], landed = 0, mode = 'snow', waitTime = 0, plowProgress = 0;
+  let spawnTime = 0, lastTime = 0, rafId = 0;
+
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const maxHeight = () => heights.length ? Math.max(...heights) : 0;
+
+  function resize() {
+    const stageRect = stage.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    width = Math.max(0, stageRect.width);
+    height = Math.max(0, stageRect.height);
+    if (width < 2 || height < 2 || targetRect.width < 2) return;
+
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    baseline = clamp(targetRect.top - stageRect.top, 25, height - 3);
+    startX = clamp(targetRect.left - stageRect.left, 0, width);
+    endX = clamp(targetRect.right - stageRect.left, startX, width);
+    const count = Math.max(1, Math.ceil((endX - startX) / binSize));
+    heights = new Array(count).fill(0);
+    particles = [];
+    landed = 0;
+    mode = 'snow';
+    waitTime = 0;
+    plowProgress = 0;
+    spawnTime = 0;
   }
-  function runPlow(){
-    if(clearing)return;
-    clearing=true;
-    const duration=1550,start=performance.now(),travel=target.getBoundingClientRect().width+100;
-    plow.style.opacity='1';
-    const animation=plow.animate(
-      [{transform:'translateX(-95px)'},{transform:'translateX('+travel+'px)'}],
-      {duration,easing:'linear',fill:'forwards'}
-    );
-    function clearBehind(now){
-      const progress=Math.min(1,(now-start)/duration);
-      setLevel(1-progress);
-      if(progress<1)requestAnimationFrame(clearBehind);
-      else{
-        animation.cancel();plow.style.opacity='0';plow.style.transform='translateX(-95px)';
-        setLevel(0);clearing=false;pauseUntil=performance.now()+850;
+
+  function addParticle() {
+    const span = Math.max(1, endX - startX);
+    particles.push({
+      x: startX + Math.random() * span,
+      y: Math.random() * Math.max(1, baseline - 22),
+      vx: (Math.random() - 0.5) * 0.45,
+      vy: 0.75 + Math.random() * 1.35,
+      radius: 0.8 + Math.random() * 1.65,
+      sway: Math.random() * Math.PI * 2,
+      opacity: 0.48 + Math.random() * 0.5
+    });
+  }
+
+  function depositSnow(x, amount) {
+    const index = clamp(Math.floor((x - startX) / binSize), 0, heights.length - 1);
+    heights[index] += amount;
+    if (index > 0) heights[index - 1] += amount * 0.42;
+    if (index < heights.length - 1) heights[index + 1] += amount * 0.42;
+    if (index > 1 && Math.random() > 0.35) heights[index - 2] += amount * 0.13;
+    if (index < heights.length - 2 && Math.random() > 0.35) heights[index + 2] += amount * 0.13;
+    landed++;
+  }
+
+  function drawSnowbank() {
+    if (!landed || !heights.length) return;
+    const baseLift = Math.min(3.2, landed / Math.max(1, heights.length) * 1.1);
+    ctx.beginPath();
+    ctx.moveTo(startX, baseline);
+    for (let i = 0; i < heights.length; i++) {
+      const x = Math.min(endX, startX + i * binSize);
+      ctx.lineTo(x, baseline - heights[i] - baseLift);
+    }
+    ctx.lineTo(endX, baseline - (heights[heights.length - 1] || 0) - baseLift);
+    ctx.lineTo(endX, baseline);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(224, 240, 250, .96)';
+    ctx.fill();
+    ctx.beginPath();
+    for (let i = 0; i < heights.length; i++) {
+      const x = Math.min(endX, startX + i * binSize);
+      const y = baseline - heights[i] - baseLift;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,.95)';
+    ctx.lineWidth = 1.8;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+
+  function drawPlow(x, groundY) {
+    ctx.save();
+    ctx.translate(x, groundY);
+    // Колёса
+    ctx.fillStyle = '#17212b';
+    ctx.beginPath(); ctx.arc(1, 0, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(23, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#aebdca';
+    ctx.beginPath(); ctx.arc(1, 0, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(23, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+    // Корпус и кабина
+    ctx.fillStyle = '#f2b84b';
+    ctx.beginPath(); ctx.roundRect(-5, -15, 34, 12, 4); ctx.fill();
+    ctx.fillStyle = '#397eaa';
+    ctx.beginPath(); ctx.roundRect(7, -28, 16, 16, 3); ctx.fill();
+    ctx.fillStyle = '#bde7f5';
+    ctx.fillRect(10, -25, 9, 8);
+    ctx.fillStyle = '#f8d47e';
+    ctx.fillRect(24, -12, 8, 6);
+    // Передний отвал
+    ctx.fillStyle = '#d7e3eb';
+    ctx.beginPath();
+    ctx.moveTo(29, -12); ctx.lineTo(42, -7); ctx.lineTo(39, 2); ctx.lineTo(29, -2);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#8799a8'; ctx.lineWidth = 1;
+    ctx.stroke();
+    // Небольшой снежный вихрь перед отвалом
+    ctx.fillStyle = 'rgba(245,252,255,.9)';
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.arc(42 + Math.random() * 7, -4 - Math.random() * 8, 1 + Math.random() * 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function frame(now) {
+    rafId = requestAnimationFrame(frame);
+    const stageRect = stage.getBoundingClientRect();
+    if (stageRect.width < 2 || stageRect.height < 2 || target.getBoundingClientRect().width < 2) return;
+
+    const dt = lastTime ? Math.min(34, now - lastTime) : 16;
+    lastTime = now;
+    ctx.clearRect(0, 0, width, height);
+
+    if (mode === 'snow') {
+      spawnTime += dt;
+      while (spawnTime >= 105) {
+        spawnTime -= 105;
+        if (particles.length < 85) addParticle();
       }
     }
-    requestAnimationFrame(clearBehind);
-  }
-  function buildSnow(now){
-    const dt=Math.min((now-lastTime)/1000,.05);lastTime=now;
-    const visible=getComputedStyle(target).display!=='none'&&target.getClientRects().length>0;
-    if(!visible){setLevel(0);pauseUntil=now+400;}
-    else if(!clearing&&now>pauseUntil){
-      setLevel(level+dt/8.2);
-      if(level>=.999)runPlow();
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.sway += dt * 0.002;
+      p.x += (p.vx + Math.sin(p.sway) * 0.22) * dt * 0.06;
+      p.y += p.vy * dt * 0.06;
+      const index = clamp(Math.floor((p.x - startX) / binSize), 0, heights.length - 1);
+      const landingY = baseline - (heights[index] || 0);
+      if (p.y + p.radius >= landingY && p.x >= startX && p.x <= endX) {
+        if (mode !== 'plowing') depositSnow(p.x, 1.05 + p.radius * 0.24);
+        particles.splice(i, 1);
+        continue;
+      }
+      if (p.y > baseline + 8 || p.x < startX - 10 || p.x > endX + 10) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = p.opacity;
+      ctx.fillStyle = '#f5fbff';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fill();
     }
-    requestAnimationFrame(buildSnow);
+    ctx.globalAlpha = 1;
+
+    if (mode === 'snow' && landed >= Math.max(150, Math.round((endX - startX) / 3.2))) {
+      mode = 'waiting';
+      waitTime = 0;
+    } else if (mode === 'waiting') {
+      waitTime += dt;
+      if (waitTime > 520) {
+        mode = 'plowing';
+        plowProgress = 0;
+      }
+    }
+
+    if (mode === 'plowing') {
+      plowProgress += dt / 1750;
+      const plowX = startX - 48 + plowProgress * ((endX - startX) + 96);
+      const clearFrom = plowX - 24;
+      const clearTo = plowX + 48;
+      for (let i = 0; i < heights.length; i++) {
+        const x = startX + i * binSize;
+        if (x >= clearFrom && x <= clearTo) heights[i] = Math.max(0, heights[i] - 0.78);
+      }
+      if (plowProgress >= 1) {
+        heights.fill(0);
+        particles = [];
+        landed = 0;
+        mode = 'snow';
+        spawnTime = 0;
+      }
+    }
+
+    drawSnowbank();
+
+    if (mode === 'plowing') {
+      const plowX = startX - 48 + plowProgress * ((endX - startX) + 96);
+      const left = clamp(Math.floor((plowX - startX - 25) / binSize), 0, heights.length - 1);
+      const right = clamp(Math.ceil((plowX - startX + 35) / binSize), 0, heights.length - 1);
+      let localHeight = 0;
+      for (let i = left; i <= right; i++) localHeight = Math.max(localHeight, heights[i] || 0);
+      drawPlow(plowX, baseline - localHeight - 5);
+    }
   }
-  requestAnimationFrame(buildSnow);
-})();
+
+  resize();
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(resize);
+    observer.observe(host);
+    observer.observe(target);
+  } else {
+    window.addEventListener('resize', resize);
+  }
+  rafId = requestAnimationFrame(frame);
+}
+
+setupSnowfall(document.querySelector('.composer-area'), document.querySelector('#input'));
 </script>
-
-
-
 </body>
 </html>
