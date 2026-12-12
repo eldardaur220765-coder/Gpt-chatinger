@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Админка ChatGPT</title>
+<style>
+  :root { --bg:#1a1a1a; --panel:#121212; --text:#ececec; --border:#333; --active:#2a2a2a; }
+  * { box-sizing:border-box; }
+  body { margin:0; height:100vh; display:flex; background:var(--bg); color:var(--text); font-family:system-ui, -apple-system, sans-serif; overflow:hidden; }
+  
+  /* --- Боковая панель (Список друзей) --- */
+  .sidebar { width:280px; background:var(--panel); border-right:1px solid var(--border); display:flex; flex-direction:column; flex-shrink:0; height: 100%; }
+  .sidebar-header { padding:15px; font-weight:bold; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; font-size: 18px; }
+  .sidebar-header svg { width:22px; fill:#fff; }
+  .user-list { flex:1; overflow-y:auto; }
+  .user-item { padding:15px; border-bottom:1px solid var(--border); cursor:pointer; display:flex; justify-content:space-between; align-items:center; font-size: 16px; }
+  .user-item:hover { background:#1e1e1e; }
+  .user-item.active { background:var(--active); border-left:3px solid #10a37f; }
+  
+  /* Бейджик в списке контактов */
+  .unread-badge { background:#10a37f; color:#fff; border-radius:12px; padding:2px 8px; font-size:13px; font-weight:bold; display:none; }
+  
+  /* --- Окно чата --- */
+  .chat-area { flex:1; display:flex; flex-direction:column; height: 100%; min-width: 0; }
+  .chat-header { padding:15px; font-weight:bold; border-bottom:1px solid var(--border); background:var(--panel); display:flex; align-items:center; gap:10px; min-height: 60px; }
+  .chat-header svg.logo { width:20px; fill:#fff; }
+  
+  /* Кнопка Назад с бейджиком */
+  .back-btn { display: none; background:transparent; border:none; color:#fff; font-size:24px; cursor:pointer; padding:0 10px 0 0; align-items: center; gap: 5px; }
+  .back-badge { display: none; background:#10a37f; color:#fff; border-radius:12px; padding:2px 8px; font-size:14px; font-weight:bold; }
+  
+  .messages { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:12px; }
+  
+  .msg { max-width:85%; padding:10px 14px; border-radius:12px; line-height:1.4; font-size:15px; word-break: break-word; }
+  .msg.client { align-self:flex-start; background:#2f2f2f; border-bottom-left-radius:4px; }
+  .msg.admin { align-self:flex-end; background:#10a37f; color:#fff; border-bottom-right-radius:4px; }
+  
+  /* Панель ввода */
+  .input-area { padding:15px; border-top:1px solid var(--border); display:flex; gap:10px; align-items:flex-end; background: var(--bg); }
+  textarea { flex:1; background:#2a2a2a; border:1px solid #444; color:#fff; padding:12px; border-radius:8px; resize:none; font-family:inherit; font-size:15px; outline:none; min-height:44px; line-height:1.4; max-height: 120px; }
+  
+  .send-btn { width:44px; height:44px; border-radius:50%; border:none; background:#fff; color:#000; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition: background 0.2s, color 0.2s; }
+  .send-btn:disabled { background:#4a4a4a; color:#8e8e8e; cursor:default; }
+  .send-btn svg { width:22px; height:22px; }
+  
+  .empty-state { flex:1; display:grid; place-items:center; color:#666; font-size: 16px; text-align: center; padding: 20px; }
+
+  /* --- АДАПТАЦИЯ ПОД ТЕЛЕФОНЫ --- */
+  @media (max-width: 768px) {
+    .sidebar { width: 100%; border-right: none; }
+    .chat-area { display: none; width: 100%; }
+    
+    body.chat-open .sidebar { display: none; }
+    body.chat-open .chat-area { display: flex; }
+    
+    .back-btn { display: flex; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-header">
+    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>
+    Диалоги
+  </div>
+  <div class="user-list" id="user-list"></div>
+</div>
+
+<div class="chat-area">
+  <div class="chat-header" id="chat-header">
+    <!-- Обновленная кнопка Назад с бейджиком -->
+    <button class="back-btn" id="back-btn">
+      ← <span class="back-badge" id="back-badge">0</span>
+    </button>
+    <span id="header-text">Выберите чат</span>
+  </div>
+  
+  <div class="messages" id="messages"></div>
+  <div class="empty-state" id="empty-state">Выберите друга слева, чтобы начать общение</div>
+  
+  <div class="input-area" id="input-area" style="display:none;">
+    <textarea id="admin-input" rows="1" placeholder="Ответ..."></textarea>
+    <button id="send-btn" class="send-btn" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 19V5M5 12l7-7 7 7"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<script>
+const SECRET = 'GFRT726NEWYEAR2027'; 
+const LOGO_SVG = `<svg class="logo" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>`;
+
+const userListEl = document.getElementById('user-list');
+const messagesEl = document.getElementById('messages');
+const headerTextEl = document.getElementById('header-text');
+const inputAreaEl = document.getElementById('input-area');
+const adminInput = document.getElementById('admin-input');
+const sendBtn = document.getElementById('send-btn');
+const emptyState = document.getElementById('empty-state');
+const backBtn = document.getElementById('back-btn');
+const backBadge = document.getElementById('back-badge');
+
+let users = {}; 
+let activeUser = null;
+let unreadCounts = {}; // Теперь храним не просто факт, а количество непрочитанных
+
+backBtn.addEventListener('click', () => {
+  document.body.classList.remove('chat-open');
+});
+
+const since = Math.floor(Date.now() / 1000);
+const es = new EventSource(`https://ntfy.sh/${SECRET}-in/sse?since=${since}`);
+
+es.addEventListener('message', ev => {
+  const data = JSON.parse(ev.data);
+  if (data.event !== 'message') return;
+
+  try {
+    const payload = JSON.parse(data.message);
+    const nick = payload.nick;
+    const text = payload.text;
+
+    if (!users[nick]) users[nick] = [];
+    users[nick].push({ type: 'client', text: text });
+
+    // Увеличиваем счетчик непрочитанных
+    unreadCounts[nick] = (unreadCounts[nick] || 0) + 1;
+    
+    renderUserList();
+    
+    if (activeUser === nick) {
+      renderMessages();
+      updateBackBadge(); // Обновляем бейджик на кнопке Назад
+    }
+  } catch (e) {}
+});
+
+function renderUserList() {
+  userListEl.innerHTML = '';
+  Object.keys(users).forEach(nick => {
+    const div = document.createElement('div');
+    div.className = `user-item ${activeUser === nick ? 'active' : ''}`;
+    div.onclick = () => selectUser(nick);
+    
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = nick;
+    
+    // Показываем счетчик в списке
+    if (unreadCounts[nick] > 0) {
+      const badge = document.createElement('div');
+      badge.className = 'unread-badge';
+      badge.style.display = 'block';
+      badge.textContent = unreadCounts[nick];
+      div.appendChild(badge);
+    }
+    
+    div.prepend(nameSpan);
+    userListEl.appendChild(div);
+  });
+}
+
+// Функция обновления бейджика на кнопке "Назад"
+function updateBackBadge() {
+  if (activeUser && unreadCounts[activeUser] > 0) {
+    backBadge.textContent = unreadCounts[activeUser];
+    backBadge.style.display = 'inline-block';
+  } else {
+    backBadge.style.display = 'none';
+  }
+}
+
+function selectUser(nick) {
+  activeUser = nick;
+  renderUserList();
+  
+  headerTextEl.innerHTML = `<div style="display:flex; align-items:center; gap:10px;">${LOGO_SVG} Чат с: ${nick}</div>`;
+  emptyState.style.display = 'none';
+  inputAreaEl.style.display = 'flex';
+  
+  document.body.classList.add('chat-open');
+  
+  adminInput.value = '';
+  sendBtn.disabled = true; 
+  
+  updateBackBadge(); // Обновляем бейджик при входе в чат
+  adminInput.focus();
+  renderMessages();
+}
+
+function renderMessages() {
+  messagesEl.innerHTML = '';
+  if (!users[activeUser]) return;
+  
+  users[activeUser].forEach(msg => {
+    const div = document.createElement('div');
+    div.className = `msg ${msg.type}`;
+    div.textContent = msg.text;
+    messagesEl.appendChild(div);
+  });
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+sendBtn.onclick = async () => {
+  const text = adminInput.value.trim();
+  if (!text || !activeUser) return;
+  
+  adminInput.value = '';
+  sendBtn.disabled = true; 
+  users[activeUser].push({ type: 'admin', text: text });
+  
+  // Когда ты ответил, сбрасываем счетчик непрочитанных для этого юзера
+  unreadCounts[activeUser] = 0;
+  
+  renderUserList();
+  updateBackBadge(); // Убираем бейджик с кнопки Назад
+  renderMessages();
+
+  const topicOut = `${SECRET}-out-${encodeURIComponent(activeUser)}`;
+  await fetch(`https://ntfy.sh/${topicOut}`, {
+    method: 'POST',
+    body: JSON.stringify({ type: 'msg', text: text })
+  });
+};
+
+adminInput.addEventListener('input', () => {
+  sendBtn.disabled = adminInput.value.trim().length === 0;
+});
+
+adminInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (!sendBtn.disabled) sendBtn.click();
+  }
+});
+</script>
+</body>
+</html>
