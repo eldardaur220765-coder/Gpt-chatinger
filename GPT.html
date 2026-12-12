@@ -6,145 +6,159 @@
 <title>ChatGPT</title>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <style>
-  :root { 
-    --bg: #212121; 
-    --panel: #171717; 
-    --composer: #2f2f2f; 
-    --text: #ececec; 
-    --muted: #8e8e8e; 
-    --border: #3d3d3d; 
-    --user-bubble: #2f2f2f; 
-  }
-  * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif; overflow: hidden; font-size: 16px; -webkit-font-smoothing: antialiased; }
-  
-  /* --- Экран входа --- */
-  #login-screen { position: fixed; inset: 0; background: var(--bg); z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; transition: opacity 0.3s; }
-  #login-screen.hidden { opacity: 0; pointer-events: none; }
-  .login-logo-wrap { width: 60px; height: 60px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
-  .login-logo-wrap svg { width: 36px; height: 36px; fill: #212121; }
-  .login-title { font-size: 22px; margin-bottom: 10px; font-weight: 600; }
-  .login-sub { color: var(--muted); margin-bottom: 30px; text-align: center; font-size: 15px; }
-  .login-input { width: 100%; max-width: 320px; padding: 14px 18px; border-radius: 12px; border: 1px solid var(--border); background: var(--composer); color: #fff; font-size: 16px; outline: none; margin-bottom: 15px; transition: border 0.2s; }
-  .login-input:focus { border-color: #fff; }
-  .login-btn { width: 100%; max-width: 320px; padding: 14px; border-radius: 12px; border: none; background: #fff; color: #000; font-size: 16px; font-weight: 600; cursor: pointer; }
+:root{
+  color-scheme:dark;
+  --bg:#212121;--sidebar:#171717;--surface:#2f2f2f;--surface-hover:#292929;
+  --text:#ececec;--muted:#9b9b9b;--line:#343434;--accent:#fff;
+}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--text);font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit}
+button{color:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #888;outline-offset:2px}
+#login-screen{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:var(--bg);transition:opacity .22s}
+#login-screen.hidden{opacity:0;pointer-events:none}
+.login-logo-wrap{width:62px;height:62px;border-radius:20px;background:#000;display:flex;align-items:center;justify-content:center;margin-bottom:24px}
+.login-logo-wrap svg{width:37px;height:37px;fill:#fff}
+.login-title{font-size:24px;font-weight:650;letter-spacing:-.6px;text-align:center;margin-bottom:9px}
+.login-sub{max-width:330px;color:var(--muted);font-size:14px;line-height:1.5;text-align:center;margin-bottom:26px}
+.login-input{width:100%;max-width:350px;padding:15px 16px;border:1px solid #484848;border-radius:13px;background:#2f2f2f;color:#fff;font-size:16px;outline:none;margin-bottom:12px}
+.login-input:focus{border-color:#999}
+.login-btn{width:100%;max-width:350px;padding:14px;border:0;border-radius:13px;background:#fff;color:#111;font-weight:650;cursor:pointer}
+.login-btn:hover{background:#e5e5e5}
 
-  /* --- Боковое меню (Шторка) --- */
-  #overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; z-index: 99; opacity: 0; transition: opacity 0.3s; }
-  #overlay.show { display: block; opacity: 1; }
-  
-  #sidebar { 
-    position: fixed; top: 0; left: -280px; width: 280px; height: 100%; 
-    background: var(--panel); z-index: 100; display: flex; flex-direction: column; 
-    transition: left 0.3s cubic-bezier(0.1, 0.7, 0.1, 1); 
-  }
-  #sidebar.open { left: 0; }
-  
-  .sidebar-header { padding: 16px; display: flex; align-items: center; justify-content: space-between; }
-  .sidebar-header span { font-weight: 600; font-size: 18px; }
-  .close-sidebar { background: none; border: none; color: #fff; font-size: 24px; cursor: pointer; padding: 0 8px; }
-  
-  .new-chat-btn { 
-    margin: 0 16px 16px; padding: 12px; border-radius: 8px; border: 1px solid #444; 
-    background: transparent; color: #fff; font-size: 15px; font-weight: 500; cursor: pointer; 
-    display: flex; align-items: center; gap: 10px; transition: background 0.2s;
-  }
-  .new-chat-btn:hover { background: #2a2a2a; }
-  .new-chat-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  
-  .history-list { flex: 1; overflow-y: auto; padding: 0 10px; }
-  .history-item { padding: 12px 14px; border-radius: 8px; font-size: 15px; color: #ccc; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.2s; }
-  .history-item:hover { background: #2a2a2a; }
-  .history-item.active { background: #2f2f2f; color: #fff; }
-  .history-date { font-size: 12px; color: var(--muted); padding: 16px 14px 8px; font-weight: 600; text-transform: uppercase; }
+#overlay{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.62);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+#overlay.show{opacity:1;visibility:visible}
+#sidebar{
+  position:fixed;inset:0 auto 0 0;z-index:100;width:260px;height:100%;height:100dvh;
+  display:flex;flex-direction:column;padding:14px 12px 12px;background:var(--sidebar);
+  border-right:1px solid rgba(255,255,255,.04);transform:translateX(0);
+  transition:transform .23s cubic-bezier(.2,.8,.2,1); 
+}
+.sidebar-topbar{min-height:43px;display:flex;align-items:center;justify-content:space-between;padding:0 5px 5px}
+.sidebar-brand{min-width:0;display:flex;align-items:center;gap:10px;font-size:17px;font-weight:650;letter-spacing:-.25px}
+.brand-mark{width:31px;height:31px;display:flex;align-items:center;justify-content:center;flex:0 0 31px;border-radius:9px;background:#000}
+.brand-mark svg{width:21px;height:21px;fill:#fff}
+.close-sidebar{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:0;border-radius:8px;background:transparent;color:#aaa;cursor:pointer}
+.close-sidebar:hover,.header-btn:hover{background:#282828;color:#fff}
+.close-sidebar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-  /* --- Основной чат --- */
-  main { display: flex; flex-direction: column; height: 100%; }
-  
-  header { 
-    height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; 
-    font-size: 17px; font-weight: 600; background: var(--bg); z-index: 10; flex-shrink: 0;
-  }
-  .header-btn { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text); transition: background 0.2s; }
-  .header-btn:hover { background: #2a2a2a; }
-  .header-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  
-  .model-selector { display: flex; align-items: center; justify-content: center; color: var(--text); font-weight: 600; }
+.sidebar-actions{display:flex;flex-direction:column;gap:5px;margin:17px 0 20px}
+.sidebar-action{width:100%;height:43px;display:flex;align-items:center;gap:12px;padding:0 11px;border:0;border-radius:9px;background:transparent;color:#dedede;text-align:left;font-size:14px;cursor:pointer}
+.sidebar-action:hover{background:#242424}
+.sidebar-action svg{width:19px;height:19px;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.search-wrap{height:42px;display:flex;align-items:center;gap:10px;padding:0 11px;border:1px solid transparent;border-radius:9px;color:#aaa}
+.search-wrap:focus-within{background:#222;border-color:#444}
+.search-wrap svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.search-wrap input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#eee;font-size:14px}
+.search-wrap input::placeholder{color:#969696}
+.sidebar-section{padding:0 10px 8px;color:#999;font-size:12px;font-weight:650}
+.history-list{flex:1;min-height:0;overflow-y:auto;padding:0 0 8px;scrollbar-width:thin;scrollbar-color:#454545 transparent}
+.history-date{padding:8px 10px;color:#858585;font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.35px}
+.history-item{width:100%;display:block;padding:10px 11px;border:0;border-radius:8px;background:transparent;color:#d6d6d6;text-align:left;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.history-item:hover{background:#252525}
+.history-item.active{background:#2b2b2b;color:#fff}
+.history-empty{padding:12px 11px;color:#888;font-size:12px;line-height:1.45}
+.sidebar-footer{position:relative;margin-top:auto;padding-top:10px;border-top:1px solid #2b2b2b}
+.account-button{width:100%;min-height:52px;display:flex;align-items:center;gap:10px;padding:7px 8px;border:0;border-radius:10px;background:transparent;text-align:left;cursor:pointer}
+.account-button:hover,.account-button[aria-expanded=true]{background:#252525}
+.profile-avatar{width:32px;height:32px;flex:0 0 32px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#6b5b95;color:#fff;font-size:13px;font-weight:700}
+.account-meta{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.account-meta strong{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.account-meta small{color:#989898;font-size:11px}
+.account-more{width:18px;height:18px;fill:currentColor;color:#999}
+.account-menu{position:absolute;left:0;right:0;bottom:calc(100% + 9px);display:none;padding:7px;border:1px solid #3b3b3b;border-radius:13px;background:#252525;box-shadow:0 12px 36px rgba(0,0,0,.38);z-index:120}
+.account-menu.open{display:block;animation:menuIn .14s ease}
+@keyframes menuIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.account-menu-head{display:flex;flex-direction:column;gap:4px;padding:10px 10px 12px}
+.account-menu-head strong{font-size:13px}.account-menu-head small{font-size:11px;color:#999}
+.account-menu-divider{height:1px;background:#3a3a3a;margin:5px 3px}
+.account-menu-item{width:100%;display:flex;align-items:center;gap:10px;padding:10px;border:0;border-radius:8px;background:transparent;color:#ddd;text-align:left;font-size:13px;cursor:pointer}
+.account-menu-item:hover{background:#333}
+.account-menu-item svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.account-menu-item.danger{color:#ff8585}
 
-  .chat { flex: 1; overflow-y: auto; padding: 10px 0 30px; scrollbar-width: thin; }
-  .chat-inner { max-width: 768px; margin: 0 auto; padding: 0 16px; display: flex; flex-direction: column; gap: 24px; }
-  
-  .msg { display: flex; gap: 16px; animation: fade 0.3s ease; align-items: flex-start; }
-  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  .msg.user { justify-content: flex-end; }
-  
-  .avatar-wrap { width: 30px; height: 30px; border-radius: 50%; background: #fff; flex-shrink: 0; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
-  .avatar-wrap svg { width: 18px; height: 18px; fill: #212121; }
-  
-  .bubble { white-space: pre-wrap; word-wrap: break-word; line-height: 1.65; font-size: 16px; color: #ececec; }
-  .msg.user .bubble { background: var(--user-bubble); padding: 12px 20px; border-radius: 24px; max-width: 85%; }
-  .msg.ai .bubble { padding-top: 4px; max-width: 100%; }
-  
-  .msg.ai .bubble p { margin: 0 0 12px 0; }
-  .msg.ai .bubble p:last-child { margin-bottom: 0; }
-  .msg.ai .bubble ul, .msg.ai .bubble ol { margin: 0 0 12px 0; padding-left: 24px; }
-  .msg.ai .bubble li { margin-bottom: 6px; }
-  .msg.ai .bubble strong { font-weight: 600; color: #fff; }
-  .msg.ai .bubble code { background: #2f2f2f; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 14.5px; }
+main{height:100%;height:100dvh;min-width:0;margin-left:260px;display:flex;flex-direction:column;background:var(--bg);transition:margin-left .23s}
+body.sidebar-collapsed #sidebar{transform:translateX(-100%)}
+body.sidebar-collapsed main{margin-left:0}
+header{height:58px;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 22px;background:var(--bg);z-index:10}
+.header-left,.header-right{min-width:0;display:flex;align-items:center;gap:8px}
+.header-btn{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:0;border-radius:9px;background:transparent;color:#d2d2d2;cursor:pointer}
+.header-btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.model-selector{display:flex;align-items:center;gap:7px;padding:7px 8px;font-size:16px;font-weight:650;letter-spacing:-.2px}
+.model-selector svg{width:14px;height:14px;fill:none;stroke:#929292;stroke-width:2}
+.chat{flex:1;min-height:0;overflow-y:auto;padding:10px 0 20px;scrollbar-width:thin;scrollbar-color:#555 transparent}
+.chat-inner{width:100%;max-width:820px;min-height:100%;margin:0 auto;padding:18px 28px 30px;display:flex;flex-direction:column;gap:26px}
+.welcome-screen{flex:1;min-height:400px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 0 38px;text-align:center}
+.welcome-screen h1{margin:0 0 27px;font-size:30px;line-height:1.2;font-weight:650;letter-spacing:-.8px}
+.welcome-grid{width:100%;max-width:620px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:left}
+.prompt-card{min-height:68px;padding:12px 14px;border:1px solid #3b3b3b;border-radius:12px;background:transparent;text-align:left;cursor:pointer;transition:background .15s,border-color .15s}
+.prompt-card:hover{background:#292929;border-color:#555}
+.prompt-card strong{display:block;margin-bottom:5px;font-size:13px;font-weight:600;color:#e8e8e8}
+.prompt-card span{display:block;color:#929292;font-size:12px;line-height:1.35}
+.msg{display:flex;align-items:flex-start;gap:15px;animation:fade .22s ease}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.msg.user{justify-content:flex-end}
+.avatar-wrap{width:29px;height:29px;flex:0 0 29px;margin-top:2px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#000}
+.avatar-wrap svg{width:18px;height:18px;fill:#fff}
+.bubble{min-width:0;max-width:100%;color:#ececec;font-size:15px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.user .bubble{max-width:min(82%,620px);padding:11px 16px;border-radius:22px;background:#303030;line-height:1.55}
+.msg.ai .bubble{padding-top:1px}
+.msg.ai .bubble p{margin:0 0 13px}.msg.ai .bubble p:last-child{margin-bottom:0}
+.msg.ai .bubble ul,.msg.ai .bubble ol{margin:5px 0 14px;padding-left:24px}.msg.ai .bubble li{margin:5px 0}
+.msg.ai .bubble strong{color:#fff;font-weight:650}
+.msg.ai .bubble h1,.msg.ai .bubble h2,.msg.ai .bubble h3{line-height:1.3;margin:19px 0 10px}
+.msg.ai .bubble a{color:#8ab4f8;text-decoration:underline;text-underline-offset:3px}
+.msg.ai .bubble blockquote{margin:12px 0;padding:3px 0 3px 14px;border-left:3px solid #555;color:#c5c5c5}
+.msg.ai .bubble code{background:#343434;padding:2px 6px;border-radius:5px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.9em}
+.msg.ai .bubble pre{overflow-x:auto;padding:15px;background:#151515;border:1px solid #363636;border-radius:12px}
+.msg.ai .bubble pre code{padding:0;background:transparent}
+.msg.ai .bubble table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse}
+.msg.ai .bubble th,.msg.ai .bubble td{border:1px solid #444;padding:7px 10px;text-align:left}
+.msg-actions{display:flex;align-items:center;gap:13px;margin-top:10px}
+.action-icon{width:16px;height:16px;fill:none;stroke:#858585;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;cursor:pointer;transition:stroke .15s}
+.action-icon:hover{stroke:#fff}
+.typing .bubble{height:26px;display:flex;align-items:center;gap:5px;padding-top:4px}
+.dot{width:6px;height:6px;border-radius:50%;background:#a0a0a0;animation:blink 1.4s infinite}
+.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+.composer-area{flex-shrink:0;width:100%;padding:12px 24px max(16px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(33,33,33,0),#212121 18%)}
+.composer{width:100%;max-width:768px;min-height:56px;margin:0 auto;padding:8px 9px 8px 19px;display:flex;align-items:flex-end;gap:10px;background:#303030;border:1px solid #414141;border-radius:28px;box-shadow:0 3px 14px rgba(0,0,0,.12)}
+.composer:focus-within{border-color:#555}
+textarea{flex:1;min-width:0;max-height:190px;resize:none;padding:9px 0 8px;border:0;outline:0;background:transparent;color:var(--text);font-size:15px;line-height:1.5}
+textarea::placeholder{color:#a0a0a0}
+.send{width:36px;height:36px;flex:0 0 36px;margin-bottom:1px;border:0;border-radius:50%;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.send:disabled{background:#676767;color:#aaa;cursor:default}.send svg{width:20px;height:20px}
+.disclaimer{max-width:768px;margin:8px auto 0;color:#858585;text-align:center;font-size:11px;line-height:1.35}
 
-  .msg-actions { display: flex; gap: 14px; margin-top: 10px; }
-  .action-icon { width: 16px; height: 16px; fill: none; stroke: #8e8e8e; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; cursor: pointer; transition: stroke 0.2s; }
-  .action-icon:hover { stroke: #fff; }
+.profile-modal-backdrop{position:fixed;inset:0;z-index:250;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.65)}
+.profile-modal-backdrop.show{display:flex}
+.profile-modal{width:100%;max-width:380px;padding:22px;border:1px solid #414141;border-radius:18px;background:#242424;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.profile-modal h2{margin:0 0 8px;font-size:19px}.profile-modal p{margin:0 0 16px;color:#aaa;font-size:13px;line-height:1.55}
+.profile-modal-user{padding:12px;border-radius:10px;background:#303030;font-size:14px;margin-bottom:17px}
+.profile-modal-actions{display:flex;justify-content:flex-end;gap:8px}
+.profile-modal-actions button{padding:9px 13px;border:1px solid #484848;border-radius:9px;background:#333;cursor:pointer}
+.profile-modal-actions button.primary{background:#fff;color:#111;border-color:#fff}
 
-  .typing .bubble { display: flex; gap: 5px; align-items: center; height: 24px; padding-top: 6px; }
-  .dot { width: 6px; height: 6px; border-radius: 50%; background: #8e8e8e; animation: blink 1.4s infinite; }
-  .dot:nth-child(2) { animation-delay: 0.2s; }
-  .dot:nth-child(3) { animation-delay: 0.4s; }
-  @keyframes blink { 0%, 80%, 100% { opacity: .2; transform: scale(.8); } 40% { opacity: 1; transform: scale(1); } }
-
-  .composer-area { padding: 0 12px 12px; background: var(--bg); flex-shrink: 0; }
-  .composer { 
-    max-width: 768px; margin: 0 auto; background: var(--composer); border-radius: 26px; 
-    display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 16px; 
-    border: 1px solid transparent;
-  }
-  .composer:focus-within { border-color: rgba(255,255,255,0.1); }
-  
-  textarea { flex: 1; background: transparent; border: none; outline: none; color: var(--text); font: inherit; font-size: 16px; resize: none; max-height: 200px; padding: 10px 0; line-height: 1.4; }
-  textarea::placeholder { color: #8e8e8e; }
-  
-  .send { 
-    width: 34px; height: 34px; border-radius: 50%; border: none; background: #fff; color: #000; 
-    cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; 
-    margin-bottom: 2px; transition: background 0.2s, color 0.2s;
-  }
-  .send:disabled { background: #4a4a4a; color: #8e8e8e; cursor: default; }
-  .send svg { width: 20px; height: 20px; }
-
-  .disclaimer { max-width: 768px; margin: 6px auto 0; text-align: center; font-size: 12px; color: #8e8e8e; line-height: 1.3; }
-</style>
-<style>
-:root{--green:#10a37f}
-#sidebar{left:0;width:260px;background:#171717;border-right:1px solid #2b2b2b;padding:10px 12px 12px;transition:transform .24s}
-.sidebar-header{padding:0 5px 8px;min-height:48px}.sidebar-header span{font-size:17px;font-weight:650;margin-left:38px}
-.sidebar-header:before{content:"";width:28px;height:28px;position:absolute;left:17px;top:17px;border-radius:9px;background:#10a37f}
-.close-sidebar{display:none}.new-chat-btn{width:100%;margin:8px 0 22px;min-height:43px;border:1px solid #414141;border-radius:10px;padding:0 11px;background:transparent}
-.new-chat-btn:hover{background:#242424}.history-date{font-size:11px;padding:14px 10px 7px}.history-item{font-size:13px;padding:10px 11px}
-main{margin-left:260px;transition:margin-left .24s}body.sidebar-collapsed #sidebar{transform:translateX(-100%)}body.sidebar-collapsed main{margin-left:0}
-header{height:58px;min-height:58px;padding:0 22px;justify-content:space-between}.header-btn{width:36px;height:36px;border-radius:9px}
-.model-selector{font-size:16px;font-weight:650;gap:7px}.chat-inner{max-width:820px;padding:18px 28px 30px;gap:27px}
-.welcome-screen{min-height:430px;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 0 42px}
-.welcome-mark{width:49px;height:49px;border-radius:16px;background:#10a37f;display:flex;align-items:center;justify-content:center;margin-bottom:23px}
-.welcome-mark svg{width:29px;height:29px;fill:#fff}.welcome-screen h1{font-size:clamp(25px,3vw,32px);font-weight:650;letter-spacing:-.8px;margin:0 0 10px}
-.welcome-screen p{color:#a4a4a4;font-size:14px;margin:0}.welcome-grid{width:100%;max-width:650px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:29px;text-align:left}
-.prompt-card{min-height:72px;border:1px solid #393939;border-radius:13px;background:transparent;padding:13px 15px;text-align:left;cursor:pointer}
-.prompt-card:hover{background:#292929;border-color:#555}.prompt-card strong{display:block;font-size:13px;margin-bottom:5px;font-weight:600}
-.prompt-card span{display:block;color:#929292;font-size:12px;line-height:1.35}.avatar-wrap{background:#000}
-.composer{max-width:768px;min-height:56px;border:1px solid #414141;border-radius:28px;padding:8px 9px 8px 19px;box-shadow:0 3px 14px rgba(0,0,0,.12)}
-.composer:focus-within{border-color:#555}.composer-area{padding:12px 24px max(16px,env(safe-area-inset-bottom))}
-@media(max-width:860px){#sidebar{left:0;width:285px;transform:translateX(-100%)}#sidebar.open{transform:translateX(0)}.close-sidebar{display:block}main,body.sidebar-collapsed main{margin-left:0}body.sidebar-collapsed #sidebar{transform:translateX(-100%)}header{padding:0 13px}}
-@media(max-width:600px){header{height:54px;min-height:54px;padding:0 10px}.chat-inner{padding:12px 17px 22px;gap:23px}.welcome-screen{min-height:380px;padding-bottom:22px}.welcome-screen h1{font-size:25px}.welcome-grid{gap:8px;margin-top:25px}.prompt-card{min-height:75px;padding:11px}.prompt-card strong{font-size:12px}.prompt-card span{font-size:11px}.composer-area{padding:8px 10px max(11px,env(safe-area-inset-bottom))}.composer{min-height:54px;padding-left:16px}}
-@media(max-width:360px){.welcome-grid{grid-template-columns:1fr}}
+@media(max-width:760px){
+  #sidebar{width:min(300px,calc(100vw - 54px));transform:translateX(-102%);box-shadow:12px 0 36px rgba(0,0,0,.28);padding-top:max(12px,env(safe-area-inset-top))}
+  #sidebar.open{transform:translateX(0)}
+  main,body.sidebar-collapsed main{margin-left:0}
+  body.sidebar-collapsed #sidebar{transform:translateX(-102%)}
+  header{height:54px;min-height:54px;padding:0 10px}
+  .chat-inner{padding:12px 17px 22px;gap:22px}
+  .welcome-screen{min-height:350px;padding-bottom:22px}
+  .welcome-screen h1{font-size:25px;margin-bottom:22px}
+  .welcome-grid{gap:8px}
+  .prompt-card{min-height:69px;padding:11px;border-radius:11px}
+  .prompt-card strong{font-size:12px}.prompt-card span{font-size:11px}
+  .msg{gap:11px}.bubble{font-size:14px}.msg.user .bubble{max-width:88%;padding:10px 14px}
+  .composer-area{padding:8px 10px max(10px,env(safe-area-inset-bottom))}
+  .composer{min-height:54px;padding-left:16px}
+  textarea{font-size:16px}
+  .disclaimer{font-size:10px;margin-top:7px}
+}
+@media(max-width:370px){.welcome-grid{grid-template-columns:1fr}.welcome-screen{min-height:410px}}
 </style></head>
 <body>
 
@@ -160,20 +174,66 @@ header{height:58px;min-height:58px;padding:0 22px;justify-content:space-between}
 
 <!-- Боковая панель -->
 <div id="overlay"></div>
-<div id="sidebar">
-  <div class="sidebar-header"><span>ChatGPT</span><button class="close-sidebar" id="close-sidebar">×</button></div>
-  <button class="new-chat-btn" id="new-chat-btn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Новый чат</button>
-  <div class="history-heading">Недавние</div>
-  <div class="history-list"><div class="history-date">Сегодня</div><div class="history-item active" id="current-chat-history">Новый чат</div></div>
-  <div class="sidebar-bottom"><div class="profile-row"><div class="profile-avatar" id="profile-avatar">U</div><div class="profile-name" id="profile-name">Пользователь</div></div></div>
-</div>
+<aside id="sidebar" aria-label="Боковая панель">
+  <div class="sidebar-topbar">
+    <div class="sidebar-brand"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg></span><span>ChatGPT</span></div>
+    <button class="close-sidebar" id="close-sidebar" aria-label="Закрыть меню">
+      <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+
+  <div class="sidebar-actions">
+    <button class="sidebar-action" id="new-chat-btn">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Новый чат</span>
+    </button>
+    <label class="search-wrap">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="sidebar-search" type="search" placeholder="Поиск чатов" autocomplete="off">
+    </label>
+  </div>
+
+  <div class="sidebar-section">Ваши чаты</div>
+  <div class="history-list" id="history-list">
+    <div class="history-date">Сегодня</div>
+    <button class="history-item active" id="current-chat-history" type="button">Новый чат</button>
+    <div class="history-empty" id="history-empty" hidden>Ничего не найдено</div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="account-menu" id="account-menu">
+      <div class="account-menu-head"><strong id="account-menu-name">Пользователь</strong><small>Личный профиль</small></div>
+      <div class="account-menu-divider"></div>
+      <button class="account-menu-item" id="profile-info-btn">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.1 3.2-5 7-5s6.3 1.9 7 5"/></svg>
+        Информация об аккаунте
+      </button>
+      <div class="account-menu-divider"></div>
+      <button class="account-menu-item danger" id="logout-btn">
+        <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+        Выйти из аккаунта
+      </button>
+    </div>
+
+    <button class="account-button" id="account-button" type="button" aria-expanded="false">
+      <span class="profile-avatar" id="profile-avatar">U</span>
+      <span class="account-meta"><strong id="profile-name">Пользователь</strong><small>Личный аккаунт</small></span>
+      <svg class="account-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+    </button>
+  </div>
+</aside>
 <main>
   <header>
-  <div style="display:flex;align-items:center;gap:10px">
-    <div class="header-btn" id="menu-btn"><svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></div>
-    <div class="model-selector"><span>ChatGPT</span><svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:none;stroke:#999;stroke-width:2"><path d="m6 9 6 6 6-6"/></svg></div>
+  <div class="header-left">
+    <button class="header-btn" id="menu-btn" aria-label="Открыть боковую панель">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div class="model-selector"><span>ChatGPT</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
   </div>
-  <div class="header-btn" id="header-new-chat-btn" title="Новый чат"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></div>
+  <div class="header-right">
+    <button class="header-btn" id="header-new-chat-btn" title="Новый чат" aria-label="Новый чат">
+      <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+    </button>
+  </div>
 </header>
   
   <div class="chat" id="chat-box"><div class="chat-inner" id="chat-inner"></div></div>
@@ -191,6 +251,15 @@ header{height:58px;min-height:58px;padding:0 22px;justify-content:space-between}
   </div>
 </main>
 
+
+<div class="profile-modal-backdrop" id="profile-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+  <div class="profile-modal">
+    <h2 id="profile-modal-title">Информация об аккаунте</h2>
+    <p>В этой версии используется локальный профиль. Имя хранится в браузере и применяется для связи с чатом. Отдельной регистрации и пароля пока нет.</p>
+    <div class="profile-modal-user" id="profile-modal-user">Пользователь</div>
+    <div class="profile-modal-actions"><button class="primary" id="close-profile-modal">Закрыть</button></div>
+  </div>
+</div>
 <script>
 const SECRET = 'GFRT726NEWYEAR2027'; 
 
@@ -229,41 +298,128 @@ const ICON_STOP = `<rect x="7" y="7" width="10" height="10" rx="1" fill="current
 
 let nickname = localStorage.getItem('chatgpt_nickname');
 let typingEl = null;
+let eventStream = null;
 
-// --- Логика меню ---
+// --- Логика боковой панели и профиля ---
+const accountButton = document.getElementById('account-button');
+const accountMenu = document.getElementById('account-menu');
+const profileModalBackdrop = document.getElementById('profile-modal-backdrop');
+
+function closeSidebarPanel() {
+  sidebar.classList.remove('open');
+  overlay.classList.remove('show');
+  document.body.classList.remove('drawer-open');
+}
 function toggleMenu() {
-  if (window.matchMedia('(max-width: 860px)').matches) {
-    sidebar.classList.toggle('open');
-    overlay.classList.toggle('show');
+  if (window.matchMedia('(max-width: 760px)').matches) {
+    const opening = !sidebar.classList.contains('open');
+    sidebar.classList.toggle('open', opening);
+    overlay.classList.toggle('show', opening);
+    document.body.classList.toggle('drawer-open', opening);
+    accountMenu.classList.remove('open');
+    accountButton.setAttribute('aria-expanded', 'false');
   } else {
     document.body.classList.toggle('sidebar-collapsed');
   }
 }
-
+function toggleAccountMenu() {
+  const opening = !accountMenu.classList.contains('open');
+  accountMenu.classList.toggle('open', opening);
+  accountButton.setAttribute('aria-expanded', String(opening));
+}
 menuBtn.addEventListener('click', toggleMenu);
-closeSidebar.addEventListener('click', toggleMenu);
-overlay.addEventListener('click', toggleMenu);
+closeSidebar.addEventListener('click', closeSidebarPanel);
+overlay.addEventListener('click', closeSidebarPanel);
+accountButton.addEventListener('click', toggleAccountMenu);
+document.addEventListener('click', e => {
+  if (!accountMenu.contains(e.target) && !accountButton.contains(e.target)) {
+    accountMenu.classList.remove('open');
+    accountButton.setAttribute('aria-expanded', 'false');
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeSidebarPanel();
+    accountMenu.classList.remove('open');
+    accountButton.setAttribute('aria-expanded', 'false');
+    profileModalBackdrop.classList.remove('show');
+  }
+});
+document.getElementById('profile-info-btn').addEventListener('click', () => {
+  accountMenu.classList.remove('open');
+  accountButton.setAttribute('aria-expanded', 'false');
+  document.getElementById('profile-modal-user').textContent = nickname || 'Пользователь';
+  profileModalBackdrop.classList.add('show');
+});
+document.getElementById('close-profile-modal').addEventListener('click', () => profileModalBackdrop.classList.remove('show'));
+profileModalBackdrop.addEventListener('click', e => {
+  if (e.target === profileModalBackdrop) profileModalBackdrop.classList.remove('show');
+});
+document.getElementById('logout-btn').addEventListener('click', logout);
+document.getElementById('sidebar-search').addEventListener('input', e => {
+  const item = document.getElementById('current-chat-history');
+  const empty = document.getElementById('history-empty');
+  const query = e.target.value.trim().toLocaleLowerCase();
+  const match = item.textContent.toLocaleLowerCase().includes(query);
+  item.hidden = !match;
+  empty.hidden = match;
+});
 
 // --- Логика нового чата ---
 function startNewChat() {
-  if (window.matchMedia('(max-width: 860px)').matches) {
-    sidebar.classList.remove('open');
-    overlay.classList.remove('show');
-  }
+  closeSidebarPanel();
   hideTyping();
   chatInner.innerHTML = '';
   inputEl.value = '';
   inputEl.style.height = 'auto';
   sendBtn.disabled = true;
+  document.getElementById('current-chat-history').textContent = 'Новый чат';
+  document.getElementById('sidebar-search').value = '';
+  document.getElementById('current-chat-history').hidden = false;
+  document.getElementById('history-empty').hidden = true;
   renderWelcome();
 }
 newChatBtn.addEventListener('click', startNewChat);
 document.getElementById('header-new-chat-btn').addEventListener('click', startNewChat);
 
 
+function updateAccountUI() {
+  const name = nickname || 'Пользователь';
+  const initial = name.trim().charAt(0).toUpperCase() || 'U';
+  document.getElementById('profile-avatar').textContent = initial;
+  document.getElementById('profile-name').textContent = name;
+  document.getElementById('account-menu-name').textContent = name;
+}
+function logout() {
+  if (typingEl) {
+    hideTyping();
+    fetch(`https://ntfy.sh/${SECRET}-in`, {
+      method: 'POST',
+      body: JSON.stringify({ nick: nickname, type: 'stop' })
+    }).catch(() => {});
+  }
+  if (eventStream) {
+    eventStream.close();
+    eventStream = null;
+  }
+  localStorage.removeItem('chatgpt_nickname');
+  nickname = null;
+  chatInner.innerHTML = '';
+  inputEl.value = '';
+  inputEl.style.height = 'auto';
+  sendBtn.disabled = true;
+  closeSidebarPanel();
+  accountMenu.classList.remove('open');
+  profileModalBackdrop.classList.remove('show');
+  accountButton.setAttribute('aria-expanded', 'false');
+  nickInput.value = '';
+  loginScreen.classList.remove('hidden');
+}
+
 // --- Авторизация ---
 if (nickname) {
   loginScreen.classList.add('hidden');
+  updateAccountUI();
   initChat();
 }
 
@@ -272,6 +428,7 @@ loginBtn.addEventListener('click', () => {
   if (!val) return alert('Введите имя!');
   nickname = val;
   localStorage.setItem('chatgpt_nickname', nickname);
+  updateAccountUI();
   loginScreen.classList.add('hidden');
   initChat();
 });
@@ -375,6 +532,10 @@ async function sendMessage() {
   inputEl.style.height = 'auto';
   sendBtn.disabled = true;
   addMessage('user', text);
+  const titleItem = document.getElementById('current-chat-history');
+  if (titleItem.textContent === 'Новый чат') {
+    titleItem.textContent = text.length > 32 ? text.slice(0, 32) + '…' : text;
+  }
 
   showTyping();
 
@@ -389,10 +550,11 @@ async function sendMessage() {
 function initChat() {
   renderWelcome();
 
+  if (eventStream) eventStream.close();
   const topicOut = `${SECRET}-out-${getValidTopic(nickname)}`;
-  const es = new EventSource(`https://ntfy.sh/${topicOut}/sse?since=10m`);
+  eventStream = new EventSource(`https://ntfy.sh/${topicOut}/sse?since=10m`);
 
-  es.addEventListener('message', ev => {
+  eventStream.addEventListener('message', ev => {
     const data = JSON.parse(ev.data);
     if (data.event !== 'message') return;
     
