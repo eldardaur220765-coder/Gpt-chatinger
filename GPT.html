@@ -1483,9 +1483,10 @@ function setupSnowfall(host, target) {
       let localHeight = 0;
       for (let i = left; i <= right; i++) localHeight = Math.max(localHeight, heights[i] || 0);
       const bladeX = clamp(plowX + 36, startX, endX - 0.1);
-      const bladeIndex = clamp(Math.floor((bladeX - startX) / binSize), 0, heights.length - 1);
-      const localRimY = rimY[bladeIndex] || baseline;
-      drawPlow(plowX, localRimY - localHeight - 5, plowSnow);
+      // Бульдозер едет по ровной линии верхнего края поля ввода.
+      // Не привязываем высоту машины к сугробу: иначе она подпрыгивает
+      // при изменении высоты снега под отвалом.
+      drawPlow(plowX, baseline - 5, plowSnow);
     }
   }
 
