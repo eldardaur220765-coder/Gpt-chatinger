@@ -1084,7 +1084,7 @@ sendBtn.addEventListener('click', sendMessage);
 
 
 <script>
-/* Снег копится на строке ввода; после появления сугроба его убирает мини-снегоуборщик. */
+/* Снег копится на строке ввода; после появления сугроба его убирает маленький бульдозер. */
 function setupSnowfall(host, target) {
   if (!host || !target) return;
 
@@ -1264,40 +1264,100 @@ function setupSnowfall(host, target) {
     ctx.save();
     ctx.translate(x, groundY);
 
-    // Wheels
-    ctx.fillStyle = '#17212b';
-    ctx.beginPath(); ctx.arc(1, 0, 5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(23, 0, 5.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#d7e5ef';
-    ctx.beginPath(); ctx.arc(1, 0, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(23, 0, 2.2, 0, Math.PI * 2); ctx.fill();
-
-    // Yellow body and blue cabin
-    ctx.fillStyle = '#f2b84b';
-    ctx.beginPath(); ctx.roundRect(-5, -15, 34, 12, 4); ctx.fill();
-    ctx.fillStyle = '#397eaa';
-    ctx.beginPath(); ctx.roundRect(7, -28, 16, 16, 3); ctx.fill();
-    ctx.fillStyle = '#c9efff';
-    ctx.fillRect(10, -25, 9, 8);
-    ctx.fillStyle = '#ffe08a';
-    ctx.fillRect(24, -12, 8, 6);
-
-    // Front blade
-    ctx.fillStyle = '#dce8f1';
+    // Компактный мультяшный бульдозер: гусеницы, кабина и широкая передняя лопата.
+    // Гусеничная лента
+    ctx.fillStyle = '#202a32';
     ctx.beginPath();
-    ctx.moveTo(29, -12); ctx.lineTo(42, -7); ctx.lineTo(39, 2); ctx.lineTo(29, -2);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#8799a8'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.roundRect(-8, -9, 43, 12, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#64717b';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
 
-    // Snow carried by the blade, visibly moving with the vehicle.
+    // Катки внутри гусеницы
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.arc(-2 + i * 7.5, -3, 3.1, 0, Math.PI * 2);
+      ctx.fillStyle = '#9aa6ad';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(-2 + i * 7.5, -3, 1.25, 0, Math.PI * 2);
+      ctx.fillStyle = '#3a454d';
+      ctx.fill();
+    }
+
+    // Жёлтый корпус
+    ctx.fillStyle = '#e9a92f';
+    ctx.beginPath();
+    ctx.roundRect(-5, -19, 37, 13, 3);
+    ctx.fill();
+    ctx.fillStyle = '#ffd15b';
+    ctx.fillRect(-2, -18, 27, 3);
+
+    // Кабина с голубыми окнами
+    ctx.fillStyle = '#d99a25';
+    ctx.beginPath();
+    ctx.moveTo(5, -19);
+    ctx.lineTo(9, -31);
+    ctx.quadraticCurveTo(10, -34, 14, -34);
+    ctx.lineTo(25, -34);
+    ctx.lineTo(29, -19);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#8ed4ed';
+    ctx.beginPath();
+    ctx.moveTo(11, -30);
+    ctx.lineTo(14, -32);
+    ctx.lineTo(19, -32);
+    ctx.lineTo(19, -21);
+    ctx.lineTo(8, -21);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#a9e8f7';
+    ctx.beginPath();
+    ctx.moveTo(21, -32);
+    ctx.lineTo(24, -32);
+    ctx.lineTo(27, -21);
+    ctx.lineTo(21, -21);
+    ctx.closePath();
+    ctx.fill();
+
+    // Небольшая выхлопная труба
+    ctx.fillStyle = '#48545d';
+    ctx.fillRect(0, -25, 3, 7);
+    ctx.fillRect(-1, -26, 5, 2);
+
+    // Передняя рама и широкая отвальная лопата
+    ctx.strokeStyle = '#9babb5';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(29, -15);
+    ctx.lineTo(38, -7);
+    ctx.stroke();
+
+    ctx.fillStyle = '#cbd5dc';
+    ctx.beginPath();
+    ctx.moveTo(35, -17);
+    ctx.lineTo(48, -14);
+    ctx.lineTo(46, 1);
+    ctx.lineTo(34, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#82919b';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.fillRect(37, -14, 8, 2);
+
+    // Снег перед отвалом постепенно собирается в небольшой валик.
     const pileHeight = clamp(snowLoad * 0.055, 0, 13);
     if (pileHeight > 0.7) {
       ctx.fillStyle = '#f5fbff';
       ctx.beginPath();
-      ctx.moveTo(37, -2);
-      ctx.quadraticCurveTo(43, -pileHeight - 3, 50, -pileHeight * 0.55);
-      ctx.quadraticCurveTo(54, -2, 48, 1);
-      ctx.lineTo(39, 1);
+      ctx.moveTo(43, -2);
+      ctx.quadraticCurveTo(49, -pileHeight - 3, 56, -pileHeight * 0.55);
+      ctx.quadraticCurveTo(60, -2, 54, 1);
+      ctx.lineTo(45, 1);
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,.95)';
@@ -1305,11 +1365,11 @@ function setupSnowfall(host, target) {
       ctx.stroke();
     }
 
-    // Tiny snow spray
+    // Небольшие снежинки у отвала
     ctx.fillStyle = 'rgba(245,252,255,.95)';
     for (let i = 0; i < 4; i++) {
       ctx.beginPath();
-      ctx.arc(42 + Math.random() * 8, -4 - Math.random() * 8, 1 + Math.random() * 1.3, 0, Math.PI * 2);
+      ctx.arc(47 + Math.random() * 8, -4 - Math.random() * 8, 1 + Math.random() * 1.3, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
