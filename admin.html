@@ -62,6 +62,18 @@
     body.chat-open .chat-area { display: flex; }
     .back-btn { display: flex; }
   }
+
+  .admin-search{padding:10px 12px;border-bottom:1px solid var(--border)}
+  .admin-search input{width:100%;padding:10px 12px;border:1px solid #393939;border-radius:9px;background:#222;color:#eee;font-size:14px;outline:none}
+  .admin-search input:focus{border-color:#666}
+  .user-group{padding:10px 12px 4px;color:#a6a6a6;font-size:12px;font-weight:700;letter-spacing:.2px}
+  .session-item{width:calc(100% - 16px);margin:2px 8px;padding:10px;border:0;border-radius:9px;background:transparent;color:#eee;display:flex;flex-direction:column;gap:4px;text-align:left;cursor:pointer}
+  .session-item:hover{background:#202020}.session-item.active{background:#2a2a2a;box-shadow:inset 3px 0 #10a37f}
+  .session-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .session-title{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .session-unread{flex:0 0 auto;padding:2px 7px;border-radius:12px;background:#10a37f;color:white;font-size:11px;font-weight:700}
+  .session-user{font-size:11px;color:#999;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .session-empty{padding:20px 14px;text-align:center;color:#777;font-size:13px}
 </style>
 </head>
 <body>
@@ -71,6 +83,7 @@
     <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>
     Диалоги
   </div>
+  <div class="admin-search"><input id="admin-search" type="search" placeholder="Поиск пользователя или чата"></div>
   <div class="user-list" id="user-list"></div>
 </div>
 
@@ -96,13 +109,14 @@
 </div>
 
 <script>
-const SECRET = 'GFRT726NEWYEAR2027'; 
-
+const SECRET = 'GFRT726NEWYEAR2027';
+const LEGACY_CHAT_ID = 'legacy';
+const STORAGE_KEY = 'gpt_chatinger_admin_sessions_v2';
+const SEEN_KEY = 'gpt_chatinger_admin_seen_events_v2';
 function getValidTopic(str) {
   return Array.from(str).map(c => c.charCodeAt(0).toString(16)).join('');
 }
-
-const LOGO_SVG = `<svg class="logo" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>`;
+const LOGO_SVG = '<svg class="logo" viewBox="0 0 24 24"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729z"/></svg>';
 
 const userListEl = document.getElementById('user-list');
 const messagesEl = document.getElementById('messages');
@@ -113,142 +127,210 @@ const sendBtn = document.getElementById('send-btn');
 const emptyState = document.getElementById('empty-state');
 const backBtn = document.getElementById('back-btn');
 const backBadge = document.getElementById('back-badge');
+const searchInput = document.getElementById('admin-search');
 
-let users = {}; 
+let users = Object.create(null);
 let activeUser = null;
-let unreadCounts = {}; 
+let activeChatId = null;
+let seenEventIds = new Set();
 
-backBtn.addEventListener('click', () => {
-  document.body.classList.remove('chat-open');
-});
-
-const es = new EventSource(`https://ntfy.sh/${SECRET}-in/sse?since=10m`);
-
-es.addEventListener('message', ev => {
-  const data = JSON.parse(ev.data);
-  if (data.event !== 'message') return;
-
+function loadSavedData() {
   try {
-    const payload = JSON.parse(data.message);
-    const nick = payload.nick;
-
-    // ЕСЛИ ПРИШЕЛ СИГНАЛ "СТОП"
-    if (payload.type === 'stop') {
-      if (!users[nick]) users[nick] = [];
-      users[nick].push({ type: 'system', text: '⚠️ Пользователь нажал "Стоп"' });
-      
-      renderUserList();
-      if (activeUser === nick) {
-        renderMessages();
-      }
-      return; // Выходим, чтобы не обрабатывать это как текст
-    }
-
-    // ЕСЛИ ПРИШЛО ОБЫЧНОЕ СООБЩЕНИЕ
-    const text = payload.text;
-    if (!users[nick]) users[nick] = [];
-    users[nick].push({ type: 'client', text: text });
-
-    unreadCounts[nick] = (unreadCounts[nick] || 0) + 1;
-    
-    renderUserList();
-    
-    if (activeUser === nick) {
-      renderMessages();
-      updateBackBadge(); 
-    }
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    Object.keys(saved).forEach(nick => {
+      const source = saved[nick];
+      if (!source || !source.chats) return;
+      const user = {chats:Object.create(null)};
+      Object.keys(source.chats).forEach(id => {
+        const c = source.chats[id];
+        if (!c || !Array.isArray(c.messages)) return;
+        user.chats[id] = {
+          id:id,title:typeof c.title === 'string' ? c.title : 'Новый чат',
+          updatedAt:Number(c.updatedAt) || Date.now(),unread:Number(c.unread) || 0,
+          messages:c.messages.filter(m => m && typeof m.text === 'string' && ['client','admin','system'].includes(m.type))
+        };
+      });
+      users[nick] = user;
+    });
+  } catch (e) { console.warn('Не удалось загрузить сохранённые диалоги:',e); }
+  try {
+    const ids = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]');
+    if (Array.isArray(ids)) seenEventIds = new Set(ids.map(String));
   } catch (e) {}
-});
-
+}
+function saveData() {
+  try { localStorage.setItem(STORAGE_KEY,JSON.stringify(users)); }
+  catch (e) { console.warn('Не удалось сохранить диалоги админки:',e); }
+}
+function rememberEvent(id) {
+  if (!id) return false;
+  const key = String(id);
+  if (seenEventIds.has(key)) return true;
+  seenEventIds.add(key);
+  if (seenEventIds.size > 2500) seenEventIds = new Set(Array.from(seenEventIds).slice(-2000));
+  try { localStorage.setItem(SEEN_KEY,JSON.stringify(Array.from(seenEventIds))); } catch (e) {}
+  return false;
+}
+function makeTitle(text) {
+  const clean = String(text || '').trim().split(' ').filter(Boolean).join(' ');
+  return clean.length > 42 ? clean.slice(0,42) + '…' : (clean || 'Новый чат');
+}
+function ensureChat(nick,chatId) {
+  if (!users[nick]) users[nick] = {chats:Object.create(null)};
+  const id = String(chatId || LEGACY_CHAT_ID);
+  if (!users[nick].chats[id]) {
+    users[nick].chats[id] = {id:id,title:id === LEGACY_CHAT_ID ? 'Старый чат' : 'Новый чат',messages:[],unread:0,updatedAt:Date.now()};
+  }
+  return users[nick].chats[id];
+}
 function renderUserList() {
   userListEl.innerHTML = '';
-  Object.keys(users).forEach(nick => {
-    const div = document.createElement('div');
-    div.className = `user-item ${activeUser === nick ? 'active' : ''}`;
-    div.onclick = () => selectUser(nick);
-    
-    const nameSpan = document.createElement('span');
-    nameSpan.textContent = nick;
-    
-    if (unreadCounts[nick] > 0) {
-      const badge = document.createElement('div');
-      badge.className = 'unread-badge';
-      badge.style.display = 'block';
-      badge.textContent = unreadCounts[nick];
-      div.appendChild(badge);
-    }
-    
-    div.prepend(nameSpan);
-    userListEl.appendChild(div);
+  const query = (searchInput.value || '').trim().toLocaleLowerCase();
+  let total = 0;
+  Object.keys(users).sort((x,y) => x.localeCompare(y)).forEach(nick => {
+    const chats = Object.values(users[nick].chats).sort((x,y) => y.updatedAt - x.updatedAt);
+    const matches = chats.filter(chat => !query || (nick + ' ' + chat.title).toLocaleLowerCase().includes(query));
+    if (!matches.length) return;
+    const heading = document.createElement('div');
+    heading.className = 'user-group';
+    heading.textContent = nick;
+    userListEl.appendChild(heading);
+    matches.forEach(chat => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'session-item' + (activeUser === nick && activeChatId === chat.id ? ' active' : '');
+      button.dataset.nick = nick;
+      button.dataset.chatId = chat.id;
+      const top = document.createElement('div');
+      top.className = 'session-top';
+      const title = document.createElement('span');
+      title.className = 'session-title';
+      title.textContent = chat.title || 'Новый чат';
+      top.appendChild(title);
+      if (chat.unread > 0) {
+        const badge = document.createElement('span');
+        badge.className = 'session-unread';
+        badge.textContent = chat.unread > 99 ? '99+' : String(chat.unread);
+        top.appendChild(badge);
+      }
+      const userLabel = document.createElement('span');
+      userLabel.className = 'session-user';
+      userLabel.textContent = chat.id === LEGACY_CHAT_ID ? 'Старый диалог' : 'Отдельный диалог';
+      button.appendChild(top);
+      button.appendChild(userLabel);
+      userListEl.appendChild(button);
+      total++;
+    });
   });
-}
-
-function updateBackBadge() {
-  if (activeUser && unreadCounts[activeUser] > 0) {
-    backBadge.textContent = unreadCounts[activeUser];
-    backBadge.style.display = 'inline-block';
-  } else {
-    backBadge.style.display = 'none';
+  if (!total) {
+    const empty = document.createElement('div');
+    empty.className = 'session-empty';
+    empty.textContent = query ? 'Ничего не найдено' : 'Пока нет входящих диалогов';
+    userListEl.appendChild(empty);
   }
 }
-
-function selectUser(nick) {
+function updateBackBadge() {
+  const chat = activeUser && activeChatId && users[activeUser] ? users[activeUser].chats[activeChatId] : null;
+  if (chat && chat.unread > 0) {
+    backBadge.textContent = chat.unread > 99 ? '99+' : String(chat.unread);
+    backBadge.style.display = 'inline-block';
+  } else backBadge.style.display = 'none';
+}
+function selectChat(nick,chatId) {
+  const chat = ensureChat(nick,chatId);
   activeUser = nick;
+  activeChatId = chat.id;
+  chat.unread = 0;
+  saveData();
   renderUserList();
-  
-  headerTextEl.innerHTML = `<div style="display:flex; align-items:center; gap:10px;">${LOGO_SVG} Чат с: ${nick}</div>`;
+  headerTextEl.textContent = nick + ' · ' + chat.title;
   emptyState.style.display = 'none';
   inputAreaEl.style.display = 'flex';
-  
   document.body.classList.add('chat-open');
-  
   adminInput.value = '';
-  sendBtn.disabled = true; 
-  
-  updateBackBadge(); 
-  adminInput.focus();
+  sendBtn.disabled = true;
+  updateBackBadge();
   renderMessages();
 }
-
 function renderMessages() {
   messagesEl.innerHTML = '';
-  if (!users[activeUser]) return;
-  
-  users[activeUser].forEach(msg => {
+  const chat = activeUser && activeChatId && users[activeUser] ? users[activeUser].chats[activeChatId] : null;
+  if (!chat) return;
+  chat.messages.forEach(message => {
     const div = document.createElement('div');
-    div.className = `msg ${msg.type}`; // type может быть 'client', 'admin' или 'system'
-    div.textContent = msg.text;
+    div.className = 'msg ' + message.type;
+    div.textContent = message.text;
     messagesEl.appendChild(div);
   });
   messagesEl.scrollTop = messagesEl.scrollHeight;
 }
+function processIncoming(payload) {
+  const nick = typeof payload.nick === 'string' ? payload.nick.trim() : '';
+  if (!nick) return;
+  const chat = ensureChat(nick,payload.chat_id || LEGACY_CHAT_ID);
+  if (payload.type === 'stop') {
+    chat.messages.push({type:'system',text:'Пользователь остановил генерацию'});
+  } else if (typeof payload.text === 'string' && payload.text.trim()) {
+    if (chat.title === 'Новый чат' || chat.title === 'Старый чат') chat.title = makeTitle(payload.text);
+    chat.messages.push({type:'client',text:payload.text});
+    chat.unread = (chat.unread || 0) + 1;
+  } else return;
+  chat.updatedAt = Date.now();
+  saveData();
+  renderUserList();
+  if (activeUser === nick && activeChatId === chat.id) {
+    if (payload.type !== 'stop') chat.unread = 0;
+    updateBackBadge();
+    renderMessages();
+  }
+}
+userListEl.addEventListener('click', e => {
+  const button = e.target.closest('[data-nick][data-chat-id]');
+  if (button) selectChat(button.dataset.nick,button.dataset.chatId);
+});
+backBtn.addEventListener('click',() => document.body.classList.remove('chat-open'));
+searchInput.addEventListener('input',renderUserList);
+
+loadSavedData();
+renderUserList();
+
+const eventSource = new EventSource('https://ntfy.sh/' + SECRET + '-in/sse?since=10m');
+eventSource.addEventListener('message',ev => {
+  try {
+    const data = JSON.parse(ev.data);
+    if (data.event !== 'message' || rememberEvent(data.id)) return;
+    processIncoming(JSON.parse(data.message));
+  } catch (e) { console.warn('Ошибка обработки входящего события:',e); }
+});
 
 sendBtn.onclick = async () => {
   const text = adminInput.value.trim();
-  if (!text || !activeUser) return;
-  
+  if (!text || !activeUser || !activeChatId) return;
+  const chat = ensureChat(activeUser,activeChatId);
   adminInput.value = '';
-  sendBtn.disabled = true; 
-  users[activeUser].push({ type: 'admin', text: text });
-  
-  unreadCounts[activeUser] = 0;
-  
+  sendBtn.disabled = true;
+  chat.messages.push({type:'admin',text:text});
+  chat.updatedAt = Date.now();
+  chat.unread = 0;
+  saveData();
   renderUserList();
-  updateBackBadge(); 
+  updateBackBadge();
   renderMessages();
-
-  const topicOut = `${SECRET}-out-${getValidTopic(activeUser)}`;
-  await fetch(`https://ntfy.sh/${topicOut}`, {
-    method: 'POST',
-    body: JSON.stringify({ type: 'msg', text: text })
-  });
+  const topicOut = SECRET + '-out-' + getValidTopic(activeUser);
+  try {
+    const response = await fetch('https://ntfy.sh/' + topicOut,{
+      method:'POST',
+      body:JSON.stringify({type:'msg',chat_id:activeChatId,text:text})
+    });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+  } catch (e) {
+    chat.messages.push({type:'system',text:'Не удалось отправить ответ: ' + e.message});
+    saveData();
+    renderMessages();
+  }
 };
-
-adminInput.addEventListener('input', () => {
-  sendBtn.disabled = adminInput.value.trim().length === 0;
-});
-
-adminInput.addEventListener('keydown', e => {
+adminInput.addEventListener('input',() => {sendBtn.disabled = adminInput.value.trim().length === 0;});
+adminInput.addEventListener('keydown',e => {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
     if (!sendBtn.disabled) sendBtn.click();
