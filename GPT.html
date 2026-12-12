@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>ChatGPT</title>
+<!-- Подключаем парсер Markdown (чтобы работали списки и жирный шрифт) -->
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <style>
   :root { --bg:#212121; --panel:#171717; --composer:#2f2f2f; --text:#ececec; --muted:#8e8e8e; --border:#2f2f2f; --user-bubble:#303030; }
   * { box-sizing:border-box; }
@@ -38,6 +40,19 @@
   .msg.user .bubble { background:var(--user-bubble); padding:10px 16px; border-radius:20px; max-width:85%; }
   .msg.ai .bubble { max-width:100%; padding:4px 0; }
   
+  /* Стили для Markdown */
+  .msg.ai .bubble p { margin: 0 0 10px 0; }
+  .msg.ai .bubble p:last-child { margin-bottom: 0; }
+  .msg.ai .bubble ul, .msg.ai .bubble ol { margin: 0 0 10px 0; padding-left: 20px; }
+  .msg.ai .bubble li { margin-bottom: 5px; }
+  .msg.ai .bubble strong { font-weight: 600; color: #fff; }
+
+  /* Иконки под сообщением ИИ */
+  .msg-actions { display:flex; gap:10px; margin-top:8px; opacity: 0; transition: opacity 0.2s; }
+  .msg.ai:hover .msg-actions { opacity: 1; }
+  .action-icon { width:16px; height:16px; fill:none; stroke:#8e8e8e; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; cursor:pointer; transition: stroke 0.2s; }
+  .action-icon:hover { stroke:#fff; }
+
   .typing .bubble { display:flex; gap:5px; align-items:center; height:26px; }
   .dot { width:7px; height:7px; border-radius:50%; background:#a0a0a0; animation:blink 1.2s infinite; }
   .dot:nth-child(2) { animation-delay:0.2s; }
@@ -80,7 +95,7 @@
     <div class="composer">
       <textarea id="input" rows="1" placeholder="Спросите что-нибудь…"></textarea>
       <button class="send" id="send" disabled>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <svg id="send-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 19V5M5 12l7-7 7 7"/>
         </svg>
       </button>
@@ -92,20 +107,31 @@
 <script>
 const SECRET = 'GFRT726NEWYEAR2027'; 
 
-// ФУНКЦИЯ ДЛЯ БЕЗОПАСНОГО НИКА (чтобы русские буквы работали)
 function getValidTopic(str) {
   return Array.from(str).map(c => c.charCodeAt(0).toString(16)).join('');
 }
 
 const LOGO_SVG = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>`;
 
+const ACTION_SVG = `
+  <div class="msg-actions">
+    <svg class="action-icon" viewBox="0 0 24 24" title="Копировать" onclick="navigator.clipboard.writeText(this.parentElement.parentElement.querySelector('.bubble').innerText)"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+    <svg class="action-icon" viewBox="0 0 24 24" title="Хороший ответ"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>
+    <svg class="action-icon" viewBox="0 0 24 24" title="Плохой ответ"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-2"></path></svg>
+  </div>
+`;
+
 const chatBox = document.getElementById('chat-box');
 const chatInner = document.getElementById('chat-inner');
 const inputEl = document.getElementById('input');
 const sendBtn = document.getElementById('send');
+const sendIcon = document.getElementById('send-icon');
 const loginScreen = document.getElementById('login-screen');
 const nickInput = document.getElementById('nickname-input');
 const loginBtn = document.getElementById('login-btn');
+
+const ICON_ARROW = `<path d="M12 19V5M5 12l7-7 7 7"/>`;
+const ICON_STOP = `<rect x="7" y="7" width="10" height="10" rx="1" fill="currentColor" stroke="none"/>`;
 
 let nickname = localStorage.getItem('chatgpt_nickname');
 let typingEl = null;
@@ -135,16 +161,29 @@ function addMessage(role, text) {
     msg.appendChild(avatar);
   }
   
+  const bubbleWrap = document.createElement('div');
+  bubbleWrap.style.display = 'flex';
+  bubbleWrap.style.flexDirection = 'column';
+
   const bubble = document.createElement('div');
   bubble.className = 'bubble';
-  bubble.textContent = text;
-  msg.appendChild(bubble);
   
+  if (role === 'ai') {
+    bubble.innerHTML = marked.parse(text);
+  } else {
+    bubble.textContent = text;
+  }
+  
+  bubbleWrap.appendChild(bubble);
+
+  if (role === 'ai') {
+    bubbleWrap.insertAdjacentHTML('beforeend', ACTION_SVG);
+  }
+
+  msg.appendChild(bubbleWrap);
   chatInner.appendChild(msg);
   
-  // Если есть анимация печати, поднимаем её в самый низ
   if (typingEl) chatInner.appendChild(typingEl);
-  
   chatBox.scrollTop = chatBox.scrollHeight;
 }
 
@@ -158,6 +197,11 @@ function showTyping() {
   `;
   chatInner.appendChild(typingEl);
   chatBox.scrollTop = chatBox.scrollHeight;
+
+  sendBtn.disabled = false;
+  sendBtn.style.background = '#fff';
+  sendBtn.style.color = '#000';
+  sendIcon.innerHTML = ICON_STOP;
 }
 
 function hideTyping() {
@@ -165,9 +209,28 @@ function hideTyping() {
     typingEl.remove(); 
     typingEl = null; 
   }
+  sendBtn.disabled = inputEl.value.trim().length === 0;
+  sendBtn.style.background = sendBtn.disabled ? '#4a4a4a' : '#fff';
+  sendBtn.style.color = sendBtn.disabled ? '#8e8e8e' : '#000';
+  sendIcon.innerHTML = ICON_ARROW;
 }
 
 async function sendMessage() {
+  // Если висит анимация "думает", кнопка работает как стоп
+  if (typingEl) {
+    hideTyping();
+    
+    // ОТПРАВЛЯЕМ СКРЫТЫЙ СИГНАЛ АДМИНУ
+    try {
+      await fetch(`https://ntfy.sh/${SECRET}-in`, {
+        method: 'POST',
+        body: JSON.stringify({ nick: nickname, type: 'stop' })
+      });
+    } catch(e) {}
+    
+    return;
+  }
+
   const text = inputEl.value.trim();
   if (!text) return;
 
@@ -188,11 +251,10 @@ async function sendMessage() {
 
 function initChat() {
   setTimeout(() => {
-    addMessage('ai', `Привет, ${nickname}! Я ChatGPT 👋\n\nСпроси меня о чём угодно — помогу с учёбой, кодом, текстами и вообще с чем хочешь.`);
+    addMessage('ai', `Привет, **${nickname}**! Я ChatGPT 👋\n\nСпроси меня о чём угодно — помогу с учёбой, кодом, текстами и вообще с чем хочешь.`);
   }, 500);
 
   const topicOut = `${SECRET}-out-${getValidTopic(nickname)}`;
-  // since=10m - запрашиваем сообщения за последние 10 минут, чтобы ничего не пропустить
   const es = new EventSource(`https://ntfy.sh/${topicOut}/sse?since=10m`);
 
   es.addEventListener('message', ev => {
@@ -212,7 +274,9 @@ function initChat() {
 inputEl.addEventListener('input', () => {
   inputEl.style.height = 'auto';
   inputEl.style.height = Math.min(inputEl.scrollHeight, 200) + 'px';
-  sendBtn.disabled = inputEl.value.trim().length === 0;
+  if (!typingEl) {
+    sendBtn.disabled = inputEl.value.trim().length === 0;
+  }
 });
 
 inputEl.addEventListener('keydown', e => {
