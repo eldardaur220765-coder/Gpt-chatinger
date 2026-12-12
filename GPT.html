@@ -796,7 +796,7 @@ function setupSnowfall(host, target) {
 
   let width = 0, height = 0, dpr = 1;
   let baseline = 0, startX = 0, endX = 0, binSize = 5, heights = [];
-  let particles = [], landed = 0, mode = 'snow', waitTime = 0, plowProgress = 0;
+  let particles = [], landed = 0, mode = 'snow', waitTime = 0, plowProgress = 0, plowSnow = 0;
   let spawnTime = 0, lastTime = 0, rafId = 0;
 
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -824,6 +824,7 @@ function setupSnowfall(host, target) {
     mode = 'snow';
     waitTime = 0;
     plowProgress = 0;
+    plowSnow = 0;
     spawnTime = 0;
   }
 
@@ -851,8 +852,9 @@ function setupSnowfall(host, target) {
   }
 
   function drawSnowbank() {
-    if (!landed || !heights.length) return;
-    const baseLift = Math.min(3.2, landed / Math.max(1, heights.length) * 1.1);
+    const peak = maxHeight();
+    if (!heights.length || peak < 0.08) return;
+    const baseLift = Math.min(3.2, peak * 0.14);
     ctx.beginPath();
     ctx.moveTo(startX, baseline);
     for (let i = 0; i < heights.length; i++) {
@@ -877,7 +879,7 @@ function setupSnowfall(host, target) {
     ctx.stroke();
   }
 
-  function drawPlow(x, groundY) {
+  function drawPlow(x, groundY, snowLoad) {
     ctx.save();
     ctx.translate(x, groundY);
     // Колёса
@@ -903,6 +905,21 @@ function setupSnowfall(host, target) {
     ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#8799a8'; ctx.lineWidth = 1;
     ctx.stroke();
+    // Снег собирается перед отвалом и едет вместе с машинкой.
+    const pileHeight = clamp(snowLoad * 0.045, 0, 12);
+    if (pileHeight > 0.7) {
+      ctx.fillStyle = '#f4faff';
+      ctx.beginPath();
+      ctx.moveTo(37, -2);
+      ctx.quadraticCurveTo(43, -pileHeight - 2, 50, -pileHeight * 0.55);
+      ctx.quadraticCurveTo(54, -2, 48, 1);
+      ctx.lineTo(39, 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.9)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
     // Небольшой снежный вихрь перед отвалом
     ctx.fillStyle = 'rgba(245,252,255,.9)';
     for (let i = 0; i < 4; i++) {
@@ -924,7 +941,7 @@ function setupSnowfall(host, target) {
 
     if (mode === 'snow') {
       spawnTime += dt;
-      while (spawnTime >= 105) {
+      while (spawnTime >= 240) {
         spawnTime -= 105;
         if (particles.length < 85) addParticle();
       }
@@ -938,7 +955,7 @@ function setupSnowfall(host, target) {
       const index = clamp(Math.floor((p.x - startX) / binSize), 0, heights.length - 1);
       const landingY = baseline - (heights[index] || 0);
       if (p.y + p.radius >= landingY && p.x >= startX && p.x <= endX) {
-        if (mode !== 'plowing') depositSnow(p.x, 1.05 + p.radius * 0.24);
+        if (mode !== 'plowing') depositSnow(p.x, 2.45 + p.radius * 0.42);
         particles.splice(i, 1);
         continue;
       }
@@ -954,30 +971,37 @@ function setupSnowfall(host, target) {
     }
     ctx.globalAlpha = 1;
 
-    if (mode === 'snow' && landed >= Math.max(150, Math.round((endX - startX) / 3.2))) {
+    if (mode === 'snow' && landed >= Math.max(220, Math.round((endX - startX) / 3.1))) {
       mode = 'waiting';
       waitTime = 0;
     } else if (mode === 'waiting') {
       waitTime += dt;
-      if (waitTime > 520) {
+      if (waitTime > 900) {
         mode = 'plowing';
         plowProgress = 0;
       }
     }
 
     if (mode === 'plowing') {
-      plowProgress += dt / 1750;
+      plowProgress += dt / 3300;
       const plowX = startX - 48 + plowProgress * ((endX - startX) + 96);
-      const clearFrom = plowX - 24;
-      const clearTo = plowX + 48;
+      // Отвал касается узкой полосы прямо перед машинкой.
+      // Убираем снег постепенно, пока лезвие проходит над каждым участком.
+      const clearFrom = plowX + 29;
+      const clearTo = plowX + 44;
       for (let i = 0; i < heights.length; i++) {
         const x = startX + i * binSize;
-        if (x >= clearFrom && x <= clearTo) heights[i] = Math.max(0, heights[i] - 0.78);
+        if (x >= clearFrom && x <= clearTo && heights[i] > 0) {
+          const removed = Math.min(heights[i], dt * 0.12);
+          heights[i] -= removed;
+          plowSnow = Math.min(300, plowSnow + removed);
+        }
       }
       if (plowProgress >= 1) {
         heights.fill(0);
         particles = [];
         landed = 0;
+        plowSnow = 0;
         mode = 'snow';
         spawnTime = 0;
       }
@@ -987,11 +1011,11 @@ function setupSnowfall(host, target) {
 
     if (mode === 'plowing') {
       const plowX = startX - 48 + plowProgress * ((endX - startX) + 96);
-      const left = clamp(Math.floor((plowX - startX - 25) / binSize), 0, heights.length - 1);
-      const right = clamp(Math.ceil((plowX - startX + 35) / binSize), 0, heights.length - 1);
+      const left = clamp(Math.floor((plowX - startX + 20) / binSize), 0, heights.length - 1);
+      const right = clamp(Math.ceil((plowX - startX + 46) / binSize), 0, heights.length - 1);
       let localHeight = 0;
       for (let i = left; i <= right; i++) localHeight = Math.max(localHeight, heights[i] || 0);
-      drawPlow(plowX, baseline - localHeight - 5);
+      drawPlow(plowX, baseline - localHeight - 5, plowSnow);
     }
   }
 
