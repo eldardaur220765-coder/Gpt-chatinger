@@ -827,7 +827,7 @@ function setupSnowfall(host, target) {
 
     const nextStart = clamp(rect.left, 0, width);
     const nextEnd = clamp(rect.right, nextStart, width);
-    const nextBaseline = clamp(rect.top + 1, 0, height);
+    const nextBaseline = clamp(rect.top, 0, height);
 
     if (!catchEnabled ||
         Math.abs(nextStart - startX) > 3 ||
@@ -1095,7 +1095,7 @@ function setupSnowfall(host, target) {
   }
   requestAnimationFrame(frame);
 }
-setupSnowfall(document.querySelector('.composer-area'), document.querySelector('#input'));
+setupSnowfall(document.querySelector('.composer-area'), document.querySelector('.composer'));
 </script>
 </body>
 </html>
