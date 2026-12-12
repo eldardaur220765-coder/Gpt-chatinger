@@ -171,7 +171,35 @@ textarea::placeholder{color:#a0a0a0}
 }
 .snow-stage canvas{display:block;width:100%;height:100%;pointer-events:none}
 .composer-area,.input-area{position:relative;overflow:visible}
-</style></head>
+</style>
+/* File attachments */
+.attach-btn{
+  width:36px;height:36px;flex:0 0 36px;margin-bottom:1px;
+  display:flex;align-items:center;justify-content:center;
+  border:0;border-radius:50%;background:transparent;color:#b8b8b8;cursor:pointer;
+}
+.attach-btn:hover{background:#414141;color:#fff}
+.attach-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.file-input{display:none}
+.file-preview-list{width:100%;max-width:768px;margin:0 auto 8px;padding:0 4px;display:flex;flex-wrap:wrap;gap:7px}
+.file-preview-list[hidden]{display:none}
+.file-chip{max-width:100%;min-width:0;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 10px;border:1px solid #444;border-radius:10px;background:#292929;color:#ddd;font-size:12px}
+.file-chip-name{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-chip-size{color:#999;white-space:nowrap}
+.file-chip-remove{width:22px;height:22px;flex:0 0 22px;border:0;border-radius:50%;background:#3a3a3a;color:#ddd;cursor:pointer}
+.file-chip-remove:hover{background:#555;color:#fff}
+.file-status{max-width:768px;min-height:0;margin:0 auto 5px;color:#aabed0;font-size:12px}
+.file-status:empty{display:none}
+.chat-attachment{width:min(360px,100%);max-width:100%;margin-top:10px;padding:8px;border:1px solid rgba(255,255,255,.13);border-radius:12px;background:rgba(0,0,0,.13)}
+.chat-attachment-image-link{display:block;max-width:100%;overflow:hidden;border-radius:8px}
+.chat-attachment-image{display:block;max-width:100%;max-height:240px;object-fit:contain;background:#171717}
+.chat-attachment-details{display:flex;align-items:center;gap:9px;min-width:0;padding:4px 2px 2px}
+.chat-attachment-icon{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border-radius:9px;background:rgba(255,255,255,.1);font-size:19px}
+.chat-attachment-info{min-width:0;display:flex;flex-direction:column;gap:3px}
+.chat-attachment-name{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e9f3ff;font-size:13px;text-decoration:none}
+.chat-attachment-name:hover{text-decoration:underline}
+.chat-attachment-meta{color:#a5a5a5;font-size:11px}
+</head>
 <body>
 
 
@@ -253,8 +281,13 @@ textarea::placeholder{color:#a0a0a0}
   <div class="chat" id="chat-box"><div class="chat-inner" id="chat-inner"></div></div>
   
   <div class="composer-area">
+    <div class="file-preview-list" id="file-preview" hidden></div>
+    <div class="file-status" id="file-status" aria-live="polite"></div>
     <div class="composer">
-      
+      <button class="attach-btn" id="attach-btn" type="button" aria-label="Прикрепить файл" title="Прикрепить файл">
+        <svg viewBox="0 0 24 24"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l10.6-10.6a4 4 0 0 1 5.7 5.7L8.7 18.2a2 2 0 0 1-2.8-2.8l9.9-9.9"/></svg>
+      </button>
+      <input class="file-input" id="file-input" type="file" multiple>
 <textarea id="input" rows="1" placeholder="Спросите что-нибудь…"></textarea>
       <button class="send" id="send" disabled>
         <svg id="send-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -282,6 +315,139 @@ function getValidTopic(str) {
   return Array.from(str).map(c => c.charCodeAt(0).toString(16)).join('');
 }
 
+const CHAT_FILE_META_PREFIX = 'GCHAT_FILE_V1:';
+const CHAT_FILE_MAX_BYTES = 2 * 1024 * 1024;
+const CHAT_FILE_MAX_COUNT = 10;
+
+function makeChatFileTitle(meta) {
+  return CHAT_FILE_META_PREFIX + encodeURIComponent(JSON.stringify(meta));
+}
+function readChatFileMeta(title) {
+  if (typeof title !== 'string' || !title.startsWith(CHAT_FILE_META_PREFIX)) return null;
+  try {
+    const meta = JSON.parse(decodeURIComponent(title.slice(CHAT_FILE_META_PREFIX.length)));
+    if (!meta || meta.version !== 1 || !['client','admin'].includes(meta.sender)) return null;
+    return meta;
+  } catch (e) {
+    return null;
+  }
+}
+function normalizeChatAttachment(raw, fallbackName) {
+  if (!raw || typeof raw.url !== 'string') return null;
+  try {
+    const url = new URL(raw.url, 'https://ntfy.sh');
+    if (url.protocol !== 'https:' || url.hostname !== 'ntfy.sh' || !url.pathname.startsWith('/file/')) return null;
+    return {
+      name: String(fallbackName || raw.name || 'Файл').slice(0, 180),
+      url: url.href,
+      type: String(raw.type || '').slice(0, 120),
+      size: Math.max(0, Number(raw.size) || 0),
+      expires: Math.max(0, Number(raw.expires) || 0)
+    };
+  } catch (e) {
+    return null;
+  }
+}
+function formatChatFileSize(bytes) {
+  const size = Math.max(0, Number(bytes) || 0);
+  if (size < 1024) return size + ' Б';
+  if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' КБ';
+  return (size / (1024 * 1024)).toFixed(2) + ' МБ';
+}
+function renderChatAttachment(parent, rawAttachment) {
+  const attachment = normalizeChatAttachment(rawAttachment, rawAttachment && rawAttachment.name);
+  if (!attachment) return;
+
+  const card = document.createElement('div');
+  card.className = 'chat-attachment';
+
+  if (attachment.type.startsWith('image/')) {
+    const imageLink = document.createElement('a');
+    imageLink.className = 'chat-attachment-image-link';
+    imageLink.href = attachment.url;
+    imageLink.target = '_blank';
+    imageLink.rel = 'noopener noreferrer';
+    const image = document.createElement('img');
+    image.className = 'chat-attachment-image';
+    image.src = attachment.url;
+    image.alt = attachment.name;
+    image.loading = 'lazy';
+    imageLink.appendChild(image);
+    card.appendChild(imageLink);
+  }
+
+  const details = document.createElement('div');
+  details.className = 'chat-attachment-details';
+  const fileIcon = document.createElement('span');
+  fileIcon.className = 'chat-attachment-icon';
+  fileIcon.textContent = attachment.type.startsWith('image/') ? '▧' : '⇩';
+  const info = document.createElement('div');
+  info.className = 'chat-attachment-info';
+  const name = document.createElement('a');
+  name.className = 'chat-attachment-name';
+  name.href = attachment.url;
+  name.target = '_blank';
+  name.rel = 'noopener noreferrer';
+  name.textContent = attachment.name;
+  const meta = document.createElement('span');
+  meta.className = 'chat-attachment-meta';
+  meta.textContent = formatChatFileSize(attachment.size) + ' · открыть файл';
+  info.appendChild(name);
+  info.appendChild(meta);
+  details.appendChild(fileIcon);
+  details.appendChild(info);
+  card.appendChild(details);
+  parent.appendChild(card);
+}
+async function uploadChatAttachment(topic, file, meta) {
+  if (!file || file.size > CHAT_FILE_MAX_BYTES) {
+    throw new Error('Файл превышает лимит 2 МБ.');
+  }
+  const extensionMatch = String(file.name || '').match(/\.([a-z0-9]{1,10})$/i);
+  const extension = extensionMatch ? extensionMatch[1].toLowerCase() : 'bin';
+  const uploadName = 'chat-upload-' + Date.now() + '.' + extension;
+  const safeMeta = Object.assign({}, meta, {
+    version: 1,
+    filename: String(meta.filename || file.name || 'Файл').slice(0, 150)
+  });
+  const response = await fetch('https://ntfy.sh/' + topic, {
+    method: 'PUT',
+    body: file,
+    headers: {
+      'Filename': uploadName,
+      'Title': makeChatFileTitle(safeMeta),
+      'Content-Type': file.type || 'application/octet-stream'
+    }
+  });
+
+  const responseText = await response.text();
+  let result = {};
+  try { result = responseText ? JSON.parse(responseText) : {}; } catch (e) {}
+  if (!response.ok) {
+    throw new Error('Сервер отклонил файл (HTTP ' + response.status + '). Проверьте лимит 2 МБ.');
+  }
+
+  const returnedAttachment = result.attachment || {};
+  let fileUrl = returnedAttachment.url || result.url || response.headers.get('Location') || '';
+  if (fileUrl) {
+    try { fileUrl = new URL(fileUrl, 'https://ntfy.sh').href; } catch (e) { fileUrl = ''; }
+  }
+  if (!fileUrl && result.id) {
+    fileUrl = 'https://ntfy.sh/file/' + encodeURIComponent(result.id) + '.' + extension;
+  }
+  const attachment = normalizeChatAttachment({
+    name: safeMeta.filename,
+    url: fileUrl,
+    type: returnedAttachment.type || file.type || 'application/octet-stream',
+    size: returnedAttachment.size || file.size,
+    expires: returnedAttachment.expires || (Math.floor(Date.now() / 1000) + 10800)
+  }, safeMeta.filename);
+  if (!attachment) {
+    throw new Error('Файл отправлен, но сервер не вернул ссылку на вложение. Попробуйте ещё раз.');
+  }
+  return attachment;
+}
+
 const LOGO_SVG = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>`;
 
 const ACTION_SVG = `
@@ -297,6 +463,55 @@ const chatInner = document.getElementById('chat-inner');
 const inputEl = document.getElementById('input');
 const sendBtn = document.getElementById('send');
 const sendIcon = document.getElementById('send-icon');
+const attachBtn = document.getElementById('attach-btn');
+const fileInput = document.getElementById('file-input');
+const filePreview = document.getElementById('file-preview');
+const fileStatus = document.getElementById('file-status');
+let pendingFiles = [];
+
+function refreshFileComposer() {
+  filePreview.innerHTML = '';
+  filePreview.hidden = pendingFiles.length === 0;
+  pendingFiles.forEach((file, index) => {
+    const chip = document.createElement('div');
+    chip.className = 'file-chip';
+    const name = document.createElement('span');
+    name.className = 'file-chip-name';
+    name.textContent = file.name;
+    name.title = file.name;
+    const size = document.createElement('span');
+    size.className = 'file-chip-size';
+    size.textContent = formatChatFileSize(file.size);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'file-chip-remove';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', 'Убрать файл');
+    remove.addEventListener('click', () => {
+      pendingFiles.splice(index, 1);
+      refreshFileComposer();
+    });
+    chip.append(name, size, remove);
+    filePreview.appendChild(chip);
+  });
+  if (!typingEl) sendBtn.disabled = !(inputEl.value.trim() || pendingFiles.length);
+}
+attachBtn.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', () => {
+  Array.from(fileInput.files || []).forEach(file => {
+    if (file.size > CHAT_FILE_MAX_BYTES) {
+      alert('Файл «' + file.name + '» больше 2 МБ. Бесплатный канал не примет его.');
+      return;
+    }
+    if (pendingFiles.length >= CHAT_FILE_MAX_COUNT) {
+      alert('За одно сообщение можно выбрать не больше 10 файлов.');
+      return;
+    }
+    pendingFiles.push(file);
+  });
+  fileInput.value = '';
+  refreshFileComposer();
+});
 const loginScreen = document.getElementById('login-screen');
 const nickInput = document.getElementById('nickname-input');
 const loginBtn = document.getElementById('login-btn');
@@ -411,7 +626,13 @@ function loadConversations() {
       .map(c => ({
         id:c.id,
         title:typeof c.title === 'string' ? c.title : 'Новый чат',
-        messages:c.messages.filter(m => m && (m.role === 'user' || m.role === 'ai') && typeof m.text === 'string'),
+        messages:c.messages.filter(m => m && (m.role === 'user' || m.role === 'ai') && (typeof m.text === 'string' || m.attachment))
+          .map(m => ({
+            role:m.role,
+            text:typeof m.text === 'string' ? m.text : '',
+            attachment:normalizeChatAttachment(m.attachment, m.attachment && m.attachment.name),
+            createdAt:Number(m.createdAt) || Date.now()
+          })).filter(m => m.text || m.attachment),
         updatedAt:Number(c.updatedAt) || Date.now(),
         unread:Number(c.unread) || 0
       })).sort((x,y) => y.updatedAt - x.updatedAt);
@@ -474,7 +695,7 @@ function renderConversation() {
   if (!conversation || conversation.messages.length === 0) {
     renderWelcome();
   } else {
-    conversation.messages.forEach(message => appendMessage(message.role, message.text));
+    conversation.messages.forEach(message => appendMessage(message.role, message.text, message.attachment));
   }
   chatBox.scrollTop = chatBox.scrollHeight;
   renderChatList();
@@ -609,7 +830,7 @@ function renderWelcome() {
   document.getElementById('profile-name').textContent = nickname || 'Пользователь';
 }
 
-function appendMessage(role, text) {
+function appendMessage(role, text, attachment) {
   chatInner.querySelector('.welcome-screen')?.remove();
   const msg = document.createElement('div');
   msg.className = 'msg ' + role;
@@ -622,25 +843,31 @@ function appendMessage(role, text) {
   const bubbleWrap = document.createElement('div');
   bubbleWrap.style.display = 'flex';
   bubbleWrap.style.flexDirection = 'column';
-  const bubble = document.createElement('div');
-  bubble.className = 'bubble';
-  if (role === 'ai') bubble.innerHTML = marked.parse(text);
-  else bubble.textContent = text;
-  bubbleWrap.appendChild(bubble);
-  if (role === 'ai') bubbleWrap.insertAdjacentHTML('beforeend', ACTION_SVG);
+  if (text) {
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    if (role === 'ai' && typeof marked !== 'undefined') bubble.innerHTML = marked.parse(text);
+    else bubble.textContent = text;
+    bubbleWrap.appendChild(bubble);
+  }
+  if (attachment) renderChatAttachment(bubbleWrap, attachment);
+  if (role === 'ai' && text) bubbleWrap.insertAdjacentHTML('beforeend', ACTION_SVG);
   msg.appendChild(bubbleWrap);
   chatInner.appendChild(msg);
   if (typingEl) chatInner.appendChild(typingEl);
   chatBox.scrollTop = chatBox.scrollHeight;
 }
-function addMessage(role, text) {
-  appendMessage(role, text);
+function addMessage(role, text, attachment) {
+  appendMessage(role, text, attachment);
   const conversation = getCurrentConversation();
   if (!conversation) return;
-  conversation.messages.push({role:role,text:text,createdAt:Date.now()});
+  const message = {role:role,text:text || '',createdAt:Date.now()};
+  if (attachment) message.attachment = attachment;
+  conversation.messages.push(message);
   conversation.updatedAt = Date.now();
   if (role === 'user' && conversation.title === 'Новый чат') {
-    conversation.title = text.length > 38 ? text.slice(0,38) + '…' : text;
+    const title = text || (attachment && attachment.name) || 'Вложение';
+    conversation.title = title.length > 38 ? title.slice(0,38) + '…' : title;
   }
   saveConversations();
   renderChatList();
@@ -666,7 +893,7 @@ function hideTyping() {
     typingEl.remove(); 
     typingEl = null; 
   }
-  sendBtn.disabled = inputEl.value.trim().length === 0;
+  sendBtn.disabled = !(inputEl.value.trim() || pendingFiles.length);
   sendIcon.innerHTML = ICON_ARROW;
 }
 
@@ -683,21 +910,53 @@ async function sendMessage() {
     } catch (e) {}
     return;
   }
+
   const text = inputEl.value.trim();
-  if (!text || !conversation) return;
+  const files = pendingFiles.slice();
+  if ((!text && !files.length) || !conversation) return;
+
   inputEl.value = '';
   inputEl.style.height = 'auto';
+  pendingFiles = [];
+  refreshFileComposer();
   sendBtn.disabled = true;
-  addMessage('user', text);
-  showTyping();
-  try {
-    await fetch('https://ntfy.sh/' + SECRET + '-in', {
-      method:'POST',
-      body:JSON.stringify({nick:nickname,chat_id:conversation.id,text:text})
-    });
-  } catch (e) {
-    console.warn(e);
+
+  if (text) {
+    addMessage('user', text);
+    showTyping();
+    try {
+      const response = await fetch('https://ntfy.sh/' + SECRET + '-in', {
+        method:'POST',
+        body:JSON.stringify({nick:nickname,chat_id:conversation.id,text:text})
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+    } catch (e) {
+      console.warn('Не удалось отправить текст:', e);
+      fileStatus.textContent = 'Не удалось отправить текстовое сообщение.';
+    }
   }
+
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    fileStatus.textContent = 'Отправка файла ' + (i + 1) + ' из ' + files.length + ': ' + file.name;
+    try {
+      const attachment = await uploadChatAttachment(SECRET + '-in', file, {
+        sender:'client',
+        nick:nickname,
+        chat_id:conversation.id,
+        filename:file.name,
+        caption:''
+      });
+      addMessage('user', '', attachment);
+    } catch (e) {
+      console.error('Ошибка отправки файла:', e);
+      fileStatus.textContent = 'Не удалось отправить «' + file.name + '»: ' + e.message;
+      alert(fileStatus.textContent);
+    }
+  }
+
+  if (!fileStatus.textContent.startsWith('Не удалось')) fileStatus.textContent = '';
+  if (!typingEl) sendBtn.disabled = !(inputEl.value.trim() || pendingFiles.length);
 }
 function initChat() {
   try {
@@ -724,6 +983,28 @@ function initChat() {
     try {
       const data = JSON.parse(ev.data);
       if (data.event !== 'message' || rememberResponseEvent(data.id)) return;
+
+      if (data.attachment) {
+        const meta = readChatFileMeta(data.title);
+        if (!meta || meta.sender !== 'admin' || (meta.nick && meta.nick !== nickname)) return;
+        const chatId = meta.chat_id || currentChatId;
+        const conversation = ensureConversation(chatId);
+        const attachment = normalizeChatAttachment(data.attachment, meta.filename);
+        if (!attachment) return;
+        conversation.updatedAt = Date.now();
+        const caption = typeof meta.caption === 'string' ? meta.caption : '';
+        if (chatId === currentChatId) {
+          hideTyping();
+          addMessage('ai', caption, attachment);
+        } else {
+          conversation.messages.push({role:'ai',text:caption,attachment:attachment,createdAt:Date.now()});
+          conversation.unread = (conversation.unread || 0) + 1;
+          saveConversations();
+          renderChatList();
+        }
+        return;
+      }
+
       const payload = JSON.parse(data.message);
       if (payload.type !== 'msg' || typeof payload.text !== 'string') return;
       const chatId = payload.chat_id || currentChatId;
@@ -755,7 +1036,7 @@ inputEl.addEventListener('input', () => {
   inputEl.style.height = 'auto';
   inputEl.style.height = Math.min(inputEl.scrollHeight, 200) + 'px';
   if (!typingEl) {
-    sendBtn.disabled = inputEl.value.trim().length === 0;
+    sendBtn.disabled = !(inputEl.value.trim() || pendingFiles.length);
   }
 });
 
