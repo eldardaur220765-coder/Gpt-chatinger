@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>ChatGPT</title>
-<!-- Подключаем парсер Markdown (чтобы работали списки и жирный шрифт) -->
+<!-- Подключаем парсер Markdown -->
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <style>
   :root { --bg:#212121; --panel:#171717; --composer:#2f2f2f; --text:#ececec; --muted:#8e8e8e; --border:#2f2f2f; --user-bubble:#303030; }
@@ -47,9 +47,8 @@
   .msg.ai .bubble li { margin-bottom: 5px; }
   .msg.ai .bubble strong { font-weight: 600; color: #fff; }
 
-  /* Иконки под сообщением ИИ */
-  .msg-actions { display:flex; gap:10px; margin-top:8px; opacity: 0; transition: opacity 0.2s; }
-  .msg.ai:hover .msg-actions { opacity: 1; }
+  /* ИКОНКИ ПОД СООБЩЕНИЕМ - ТЕПЕРЬ ВСЕГДА ВИДНЫ */
+  .msg-actions { display:flex; gap:12px; margin-top:8px; opacity: 1; }
   .action-icon { width:16px; height:16px; fill:none; stroke:#8e8e8e; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; cursor:pointer; transition: stroke 0.2s; }
   .action-icon:hover { stroke:#fff; }
 
@@ -176,6 +175,7 @@ function addMessage(role, text) {
   
   bubbleWrap.appendChild(bubble);
 
+  // ДОБАВЛЯЕМ ИКОНКИ ДЛЯ ИИ
   if (role === 'ai') {
     bubbleWrap.insertAdjacentHTML('beforeend', ACTION_SVG);
   }
@@ -216,18 +216,14 @@ function hideTyping() {
 }
 
 async function sendMessage() {
-  // Если висит анимация "думает", кнопка работает как стоп
   if (typingEl) {
     hideTyping();
-    
-    // ОТПРАВЛЯЕМ СКРЫТЫЙ СИГНАЛ АДМИНУ
     try {
       await fetch(`https://ntfy.sh/${SECRET}-in`, {
         method: 'POST',
         body: JSON.stringify({ nick: nickname, type: 'stop' })
       });
     } catch(e) {}
-    
     return;
   }
 
