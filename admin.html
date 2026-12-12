@@ -175,21 +175,32 @@ function getValidTopic(str) {
 }
 
 const CHAT_FILE_META_PREFIX = 'GCHAT_FILE_V1:';
-const CHAT_FILE_MAX_BYTES = 2 * 1024 * 1024;
+const CHAT_FILE_MAX_BYTES = 15 * 1024 * 1024;
 const CHAT_FILE_MAX_COUNT = 10;
 
 function makeChatFileTitle(meta) {
-  return CHAT_FILE_META_PREFIX + encodeURIComponent(JSON.stringify(meta));
+  const bytes = new TextEncoder().encode(JSON.stringify(meta));
+  let binary = '';
+  bytes.forEach(byte => binary += String.fromCharCode(byte));
+  const compact = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  return 'GCHAT_FILE_V1B:' + compact;
 }
 function readChatFileMeta(title) {
-  if (typeof title !== 'string' || !title.startsWith(CHAT_FILE_META_PREFIX)) return null;
+  if (typeof title !== 'string') return null;
   try {
-    const meta = JSON.parse(decodeURIComponent(title.slice(CHAT_FILE_META_PREFIX.length)));
+    let meta;
+    if (title.startsWith('GCHAT_FILE_V1B:')) {
+      let encoded = title.slice('GCHAT_FILE_V1B:'.length).replace(/-/g, '+').replace(/_/g, '/');
+      while (encoded.length % 4) encoded += '=';
+      const binary = atob(encoded);
+      const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+      meta = JSON.parse(new TextDecoder().decode(bytes));
+    } else if (title.startsWith(CHAT_FILE_META_PREFIX)) {
+      meta = JSON.parse(decodeURIComponent(title.slice(CHAT_FILE_META_PREFIX.length)));
+    } else return null;
     if (!meta || meta.version !== 1 || !['client','admin'].includes(meta.sender)) return null;
     return meta;
-  } catch (e) {
-    return null;
-  }
+  } catch (e) { return null; }
 }
 function normalizeChatAttachment(raw, fallbackName) {
   if (!raw || typeof raw.url !== 'string') return null;
@@ -269,7 +280,7 @@ function renderChatAttachment(parent, rawAttachment) {
 }
 async function uploadChatAttachment(topic, file, meta) {
   if (!file || file.size > CHAT_FILE_MAX_BYTES) {
-    throw new Error('Файл превышает лимит 2 МБ.');
+    throw new Error('Файл превышает лимит 15 МБ.');
   }
   const extensionMatch = String(file.name || '').match(/\.([a-z0-9]{1,10})$/i);
   const extension = extensionMatch ? extensionMatch[1].toLowerCase() : 'bin';
@@ -292,7 +303,7 @@ async function uploadChatAttachment(topic, file, meta) {
   let result = {};
   try { result = responseText ? JSON.parse(responseText) : {}; } catch (e) {}
   if (!response.ok) {
-    throw new Error('Сервер отклонил файл (HTTP ' + response.status + '). Проверьте лимит 2 МБ.');
+    throw new Error('Сервер отклонил файл (HTTP ' + response.status + '). Проверьте лимит 15 МБ.');
   }
 
   const returnedAttachment = result.attachment || {};
