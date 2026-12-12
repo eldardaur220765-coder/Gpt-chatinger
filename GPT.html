@@ -791,7 +791,8 @@ function setupSnowfall(host, target) {
 
   let width = 0, height = 0, dpr = 1;
   let startX = 0, endX = 0, baseline = 0, catchEnabled = false;
-  let binSize = 4, heights = [];
+  let cornerLeft = 0, cornerRight = 0;
+  let binSize = 4, heights = [], rimY = [];
   let particles = [];
   let landed = 0;
   let mode = 'snow';
@@ -807,6 +808,19 @@ function setupSnowfall(host, target) {
   function resetBank() {
     const count = Math.max(1, Math.ceil(Math.max(1, endX - startX) / binSize));
     heights = new Array(count).fill(0);
+    // Each snow segment follows the real rounded top edge of the input.
+    rimY = heights.map((value, i) => {
+      const x = startX + (i + 0.5) * binSize;
+      if (cornerLeft > 0 && x < startX + cornerLeft) {
+        const dx = x - (startX + cornerLeft);
+        return baseline + cornerLeft - Math.sqrt(Math.max(0, cornerLeft * cornerLeft - dx * dx));
+      }
+      if (cornerRight > 0 && x > endX - cornerRight) {
+        const dx = x - (endX - cornerRight);
+        return baseline + cornerRight - Math.sqrt(Math.max(0, cornerRight * cornerRight - dx * dx));
+      }
+      return baseline;
+    });
     landed = 0;
     mode = 'snow';
     waitTime = 0;
@@ -825,6 +839,10 @@ function setupSnowfall(host, target) {
       return;
     }
 
+    const style = getComputedStyle(target);
+    const maxRadius = Math.min(rect.height / 2, rect.width / 2);
+    const nextRadiusLeft = clamp(parseFloat(style.borderTopLeftRadius) || 0, 0, maxRadius);
+    const nextRadiusRight = clamp(parseFloat(style.borderTopRightRadius) || 0, 0, maxRadius);
     const nextStart = clamp(rect.left, 0, width);
     const nextEnd = clamp(rect.right, nextStart, width);
     const nextBaseline = clamp(rect.top, 0, height);
@@ -832,10 +850,14 @@ function setupSnowfall(host, target) {
     if (!catchEnabled ||
         Math.abs(nextStart - startX) > 3 ||
         Math.abs(nextEnd - endX) > 3 ||
-        Math.abs(nextBaseline - baseline) > 3) {
+        Math.abs(nextBaseline - baseline) > 3 ||
+        Math.abs(nextRadiusLeft - cornerLeft) > 1 ||
+        Math.abs(nextRadiusRight - cornerRight) > 1) {
       startX = nextStart;
       endX = nextEnd;
       baseline = nextBaseline;
+      cornerLeft = nextRadiusLeft;
+      cornerRight = nextRadiusRight;
       catchEnabled = endX - startX > 10;
       resetBank();
     } else {
@@ -886,35 +908,42 @@ function setupSnowfall(host, target) {
     const peak = maxHeight();
     if (!catchEnabled || !heights.length || peak < 0.08) return;
 
+    // Fill only the thin layer resting on the curved top edge and the snow above it.
     ctx.beginPath();
-    ctx.moveTo(startX, baseline + 2);
+    ctx.moveTo(startX, baseline + cornerLeft + 2);
     for (let i = 0; i < heights.length; i++) {
-      const x = Math.min(endX, startX + i * binSize);
-      ctx.lineTo(x, baseline - heights[i]);
+      const x = Math.min(endX, startX + (i + 0.5) * binSize);
+      ctx.lineTo(x, (rimY[i] || baseline) + 2);
     }
-    ctx.lineTo(endX, baseline + 2);
+    ctx.lineTo(endX, baseline + cornerRight + 2);
+    ctx.lineTo(endX, baseline + cornerRight);
+    for (let i = heights.length - 1; i >= 0; i--) {
+      const x = Math.min(endX, startX + (i + 0.5) * binSize);
+      ctx.lineTo(x, (rimY[i] || baseline) - heights[i]);
+    }
+    ctx.lineTo(startX, baseline + cornerLeft);
     ctx.closePath();
     ctx.fillStyle = 'rgba(226, 241, 252, .98)';
     ctx.fill();
 
+    // The snow ridge bends down into both rounded corners instead of sticking out.
     ctx.beginPath();
+    ctx.moveTo(startX, baseline + cornerLeft);
     for (let i = 0; i < heights.length; i++) {
-      const x = Math.min(endX, startX + i * binSize);
-      const y = baseline - heights[i];
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+      const x = Math.min(endX, startX + (i + 0.5) * binSize);
+      ctx.lineTo(x, (rimY[i] || baseline) - heights[i]);
     }
+    ctx.lineTo(endX, baseline + cornerRight);
     ctx.strokeStyle = 'rgba(255,255,255,1)';
     ctx.lineWidth = 2;
     ctx.lineJoin = 'round';
     ctx.stroke();
 
-    // Small icy highlights make the drift readable on the dark input.
     ctx.fillStyle = 'rgba(255,255,255,.9)';
     for (let i = 0; i < heights.length; i += 9) {
       if (heights[i] > 3) {
         ctx.beginPath();
-        ctx.arc(startX + i * binSize, baseline - heights[i] + 2, 1.15, 0, Math.PI * 2);
+        ctx.arc(startX + (i + 0.5) * binSize, (rimY[i] || baseline) - heights[i] + 2, 1.15, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -1001,10 +1030,10 @@ function setupSnowfall(host, target) {
 
       let landedOnInput = false;
       if (catchEnabled && mode !== 'plowing' &&
-          p.x >= startX && p.x <= endX &&
-          p.y + p.radius >= baseline) {
+          p.x >= startX && p.x <= endX && heights.length) {
         const index = clamp(Math.floor((p.x - startX) / binSize), 0, heights.length - 1);
-        const snowSurface = baseline - (heights[index] || 0);
+        const edgeY = rimY[index] || baseline;
+        const snowSurface = edgeY - (heights[index] || 0);
         if (p.y + p.radius >= snowSurface) {
           depositSnow(p.x, 2.0 + p.radius * 0.48);
           landedOnInput = true;
@@ -1082,7 +1111,10 @@ function setupSnowfall(host, target) {
       const right = clamp(Math.ceil((plowX - startX + 50) / binSize), 0, heights.length - 1);
       let localHeight = 0;
       for (let i = left; i <= right; i++) localHeight = Math.max(localHeight, heights[i] || 0);
-      drawPlow(plowX, baseline - localHeight - 5, plowSnow);
+      const bladeX = clamp(plowX + 36, startX, endX - 0.1);
+      const bladeIndex = clamp(Math.floor((bladeX - startX) / binSize), 0, heights.length - 1);
+      const localRimY = rimY[bladeIndex] || baseline;
+      drawPlow(plowX, localRimY - localHeight - 5, plowSnow);
     }
   }
 
