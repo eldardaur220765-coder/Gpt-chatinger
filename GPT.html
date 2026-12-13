@@ -425,6 +425,22 @@ textarea::placeholder{color:#a0a0a0}
   .history-row .history-more{display:none}
 }
 
+
+@media(max-width:760px){
+  .account-menu-avatar,.account-menu-chevron{display:none!important}
+  .account-menu-head{display:flex;flex-direction:column;align-items:flex-start}
+  .account-menu-head .account-menu-identity{display:flex;flex-direction:column;gap:4px}
+  .desktop-account-copy,.desktop-profile-copy{display:none!important}
+  .mobile-account-copy,.mobile-profile-copy{display:inline}
+  .account-menu-item[data-account-action="personalization"],
+  .account-menu-item[data-account-action="settings"],
+  .account-menu-item[data-account-action="help"]{display:none}
+}
+@media(min-width:761px){
+  .mobile-account-copy,.mobile-profile-copy{display:none!important}
+  .desktop-account-copy,.desktop-profile-copy{display:inline}
+}
+
 </style>
 </head>
 <body>
@@ -484,7 +500,7 @@ textarea::placeholder{color:#a0a0a0}
     <div class="account-menu" id="account-menu">
       <div class="account-menu-head">
         <span class="account-menu-avatar" id="account-menu-avatar">U</span>
-        <span class="account-menu-identity"><strong id="account-menu-name">Пользователь</strong><small>Free</small></span>
+        <span class="account-menu-identity"><strong id="account-menu-name">Пользователь</strong><small><span class="desktop-account-copy">Free</span><span class="mobile-account-copy">Личный профиль</span></small></span>
         <span class="account-menu-chevron">›</span>
       </div>
       <div class="account-menu-divider"></div>
@@ -492,7 +508,7 @@ textarea::placeholder{color:#a0a0a0}
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Персонализация
       </button>
       <button class="account-menu-item" id="profile-info-btn">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.1 3.2-5 7-5s6.3 1.9 7 5"/></svg>Профиль
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.1 3.2-5 7-5s6.3 1.9 7 5"/></svg><span class="desktop-profile-copy">Профиль</span><span class="mobile-profile-copy">Информация об аккаунте</span>
       </button>
       <button class="account-menu-item" data-account-action="settings">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M19 13.5v-3l-2-.7-.8-1.8.9-1.9-2.1-2.1-1.9.9-1.8-.8-.7-2h-3l-.7 2-1.8.8-1.9-.9-2.1 2.1.9 1.9-.8 1.8-2 .7v3l2 .7.8 1.8-.9 1.9 2.1 2.1 1.9-.9 1.8.8.7 2h3l.7-2 1.8-.8 1.9.9 2.1-2.1-.9-1.9.8-1.8z"/></svg>Настройки
@@ -508,7 +524,7 @@ textarea::placeholder{color:#a0a0a0}
 
     <button class="account-button" id="account-button" type="button" aria-expanded="false">
       <span class="profile-avatar" id="profile-avatar">U</span>
-      <span class="account-meta"><strong id="profile-name">Пользователь</strong><small>Free</small></span>
+      <span class="account-meta"><strong id="profile-name">Пользователь</strong><small><span class="desktop-account-copy">Free</span><span class="mobile-account-copy">Личный аккаунт</span></small></span>
       <svg class="account-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
     </button>
   </div>
@@ -1138,7 +1154,10 @@ function toggleAccountMenu() {
   accountButton.setAttribute('aria-expanded', String(opening));
 }
 menuBtn.addEventListener('click', toggleMenu);
-closeSidebar.addEventListener('click', closeSidebarPanel);
+closeSidebar.addEventListener('click', () => {
+  if (window.matchMedia('(min-width: 761px)').matches) toggleMenu();
+  else closeSidebarPanel();
+});
 overlay.addEventListener('click', closeSidebarPanel);
 accountButton.addEventListener('click', toggleAccountMenu);
 document.addEventListener('click', e => {
@@ -1323,7 +1342,9 @@ function renderConversation() {
   renderCurrentChatTitle();
   inputEl.disabled = Boolean(conversation && conversation.locked);
   attachBtn.disabled = Boolean(conversation && conversation.locked);
-  inputEl.placeholder = conversation && conversation.locked ? 'Этот чат заблокирован' : 'Спросить ChatGPT';
+  inputEl.placeholder = conversation && conversation.locked
+    ? 'Этот чат заблокирован'
+    : (window.matchMedia('(min-width: 761px)').matches ? 'Спросить ChatGPT' : 'Спросите что-нибудь…');
   sendBtn.disabled = Boolean(conversation && conversation.locked) || !(inputEl.value.trim() || pendingFiles.length);
   if (!conversation || conversation.messages.length === 0) {
     renderWelcome();
