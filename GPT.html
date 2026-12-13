@@ -340,6 +340,7 @@ textarea::placeholder{color:#a0a0a0}
   .history-row:hover .history-more,.history-row .history-more:focus-visible,.history-row.active-row .history-more{opacity:1}
   .history-row .history-more:hover{background:#303030;color:#fff}
   .history-row .history-more svg{width:17px;height:17px;fill:currentColor}
+  .sidebar-section{display:none}
   .history-group-label{padding:17px 10px 7px;color:#929292;font-size:13px;font-weight:650}
   .sidebar-action:disabled{opacity:.45;cursor:default}
   .voice-input-btn[aria-pressed=true]{color:#ff8585;background:#3a2525}
@@ -427,6 +428,7 @@ textarea::placeholder{color:#a0a0a0}
 
 
 @media(max-width:760px){
+  .recent-group-label{display:none}
   .account-menu-avatar,.account-menu-chevron{display:none!important}
   .account-menu-head{display:flex;flex-direction:column;align-items:flex-start}
   .account-menu-head .account-menu-identity{display:flex;flex-direction:column;gap:4px}
@@ -1292,14 +1294,14 @@ function renderChatList() {
     Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt
   );
   const groups = [
-    {label:'Ваши чаты', items:sorted.filter(item => !item.archived)},
+    {label:'Недавние', items:sorted.filter(item => !item.archived)},
     {label:'Архив', items:sorted.filter(item => item.archived)}
   ];
   groups.forEach(group => {
     const matches = group.items.filter(item => !query || (item.title || '').toLocaleLowerCase().includes(query));
     if (!matches.length) return;
     const heading = document.createElement('div');
-    heading.className = 'history-group-label';
+    heading.className = 'history-group-label ' + (group.label === 'Архив' ? 'archive-group-label' : 'recent-group-label');
     heading.textContent = group.label;
     container.appendChild(heading);
     matches.forEach(conversation => {
