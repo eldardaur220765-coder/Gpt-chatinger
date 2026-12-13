@@ -975,12 +975,28 @@ function openChatContextMenu(chatId, trigger) {
 }
 async function shareConversation(conversation) {
   if (!conversation) return;
-  const shareUrl = location.href.split('#')[0] + '#chat=' + encodeURIComponent(conversation.id);
+  const transcript = (conversation.messages || []).map(message => {
+    const role = message.role === 'user' ? (nickname || 'Пользователь') : 'ChatGPT';
+    const attachmentText = message.attachment ? '[Файл: ' + message.attachment.name + ']' : '';
+    return role + ': ' + [message.text || '', attachmentText].filter(Boolean).join('\n');
+  }).join('\n\n');
+  const shareText = (conversation.title || 'Чат') + '\n\n' + transcript;
   try {
-    await navigator.clipboard.writeText(shareUrl);
-    fileStatus.textContent = 'Ссылка на этот чат скопирована.';
+    if (navigator.share) {
+      await navigator.share({title:conversation.title || 'Чат',text:shareText});
+      fileStatus.textContent = 'Диалог подготовлен для отправки.';
+    } else {
+      await navigator.clipboard.writeText(shareText);
+      fileStatus.textContent = 'Текст диалога скопирован.';
+    }
   } catch (error) {
-    window.prompt('Скопируйте ссылку на чат:', shareUrl);
+    if (error && error.name === 'AbortError') return;
+    try {
+      await navigator.clipboard.writeText(shareText);
+      fileStatus.textContent = 'Текст диалога скопирован.';
+    } catch (copyError) {
+      window.prompt('Скопируйте текст диалога:', shareText);
+    }
   }
 }
 document.getElementById('chat-context-menu').addEventListener('click', async e => {
@@ -1538,6 +1554,7 @@ function addMessage(role, text, attachment) {
     const title = text || (attachment && attachment.name) || 'Вложение';
     conversation.title = title.length > 38 ? title.slice(0,38) + '…' : title;
   }
+  renderCurrentChatTitle();
   saveConversations();
   renderChatList();
 }
