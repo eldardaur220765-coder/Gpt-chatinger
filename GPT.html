@@ -908,6 +908,7 @@ const filePreview = document.getElementById('file-preview');
 const fileStatus = document.getElementById('file-status');
 let pendingFiles = [];
 let activeSpeechButton = null;
+let activeSpeechToken = 0;
 
 function clearSpeechButton(button) {
   if (!button) return;
@@ -915,27 +916,31 @@ function clearSpeechButton(button) {
   button.setAttribute('aria-label', 'Озвучить ответ');
   button.title = 'Озвучить';
 }
+function stopAssistantSpeech() {
+  const previousButton = activeSpeechButton;
+  activeSpeechButton = null;
+  activeSpeechToken++;
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  clearSpeechButton(previousButton);
+}
 function speakAssistantMessage(button) {
   const synth = window.speechSynthesis;
   const message = button && button.closest('.msg')?.querySelector('.bubble');
-  if (!message) return;
+  if (!message || !message.innerText.trim()) return;
 
   if (!synth || typeof window.SpeechSynthesisUtterance === 'undefined') {
     fileStatus.textContent = 'Озвучивание не поддерживается этим браузером.';
     return;
   }
 
-  if (activeSpeechButton === button && synth.speaking) {
-    const previousButton = activeSpeechButton;
-    activeSpeechButton = null;
-    synth.cancel();
-    clearSpeechButton(previousButton);
+  if (activeSpeechButton === button && (synth.speaking || synth.pending)) {
+    stopAssistantSpeech();
     return;
   }
 
-  if (activeSpeechButton) clearSpeechButton(activeSpeechButton);
+  stopAssistantSpeech();
+  const speechToken = activeSpeechToken;
   activeSpeechButton = button;
-  synth.cancel();
 
   const utterance = new SpeechSynthesisUtterance(message.innerText.trim());
   utterance.lang = 'ru-RU';
@@ -953,6 +958,7 @@ function speakAssistantMessage(button) {
   button.title = 'Остановить озвучивание';
 
   const finish = () => {
+    if (activeSpeechToken !== speechToken) return;
     if (activeSpeechButton === button) activeSpeechButton = null;
     clearSpeechButton(button);
   };
@@ -1546,6 +1552,7 @@ function stopCurrentGeneration() {
   }).catch(() => {});
 }
 function createConversation() {
+  stopAssistantSpeech();
   stopCurrentGeneration();
   const conversation = {id:makeChatId(),title:'Новый чат',messages:[],updatedAt:Date.now(),unread:0};
   conversations.unshift(conversation);
@@ -1559,6 +1566,7 @@ function selectConversation(chatId) {
     if (window.matchMedia('(max-width: 760px)').matches) closeSidebarPanel();
     return;
   }
+  stopAssistantSpeech();
   stopCurrentGeneration();
   currentChatId = chatId;
   const conversation = getCurrentConversation();
@@ -1589,6 +1597,7 @@ function updateAccountUI() {
   document.getElementById('account-menu-avatar').textContent = initial;
 }
 function logout() {
+  stopAssistantSpeech();
   if (typingEl) {
     hideTyping();
     fetch(`https://ntfy.sh/${SECRET}-in`, {
