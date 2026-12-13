@@ -167,7 +167,8 @@ textarea::placeholder{color:#a0a0a0}
 /* Зимняя анимация над строкой ввода */
 .snow-stage{
   position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;
-  z-index:220;overflow:hidden;pointer-events:none;
+  /* Снег остаётся над чатом, но уходит под затемнение и боковую панель. */
+  z-index:80;overflow:hidden;pointer-events:none;
 }
 .snow-stage canvas{display:block;width:100%;height:100%;pointer-events:none}
 .composer-area,.input-area{position:relative;overflow:visible}
