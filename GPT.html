@@ -162,7 +162,10 @@ textarea::placeholder{color:#a0a0a0}
 
 /* Мобильный интерфейс по референсам ChatGPT */
 .mobile-suggestions{display:none}
+.mobile-welcome-title{display:none}
 @media(max-width:760px){
+  .desktop-welcome-title{display:none}
+  .mobile-welcome-title{display:inline}
   .model-selector{display:none}
   .header-left{flex:1}
   header{justify-content:space-between}
@@ -903,7 +906,7 @@ function renderWelcome() {
   chatInner.innerHTML = `
     <section class="welcome-screen">
       <div class="welcome-mark">${LOGO_SVG}</div>
-      <h1>Чем я могу помочь?</h1>
+      <h1><span class="desktop-welcome-title">Чем я могу помочь?</span><span class="mobile-welcome-title">О чём вы сегодня думаете?</span></h1>
       <p id="welcome-subtitle"></p>
       <div class="welcome-grid">
         <button class="prompt-card" data-prompt="Объясни сложную тему простыми словами"><strong>Объяснить тему</strong><span>Разобраться в сложной идее простым языком</span></button>
