@@ -915,8 +915,15 @@ profileModalBackdrop.addEventListener('click', e => {
 document.getElementById('logout-btn').addEventListener('click', logout);
 document.getElementById('sidebar-search').addEventListener('input', renderChatList);
 document.getElementById('history-items').addEventListener('click', e => {
-  const item = e.target.closest('[data-chat-id]');
-  if (item) selectConversation(item.dataset.chatId);
+  const menuButton = e.target.closest('[data-chat-menu]');
+  if (menuButton) {
+    e.preventDefault();
+    e.stopPropagation();
+    openChatContextMenu(menuButton.dataset.chatMenu, menuButton);
+    return;
+  }
+  const item = e.target.closest('[data-select-chat]');
+  if (item) selectConversation(item.dataset.selectChat);
 });
 
 
@@ -958,8 +965,11 @@ function loadConversations() {
             createdAt:Number(m.createdAt) || Date.now()
           })).filter(m => m.text || m.attachment),
         updatedAt:Number(c.updatedAt) || Date.now(),
-        unread:Number(c.unread) || 0
-      })).sort((x,y) => y.updatedAt - x.updatedAt);
+        unread:Number(c.unread) || 0,
+        pinned:Boolean(c.pinned),
+        archived:Boolean(c.archived),
+        locked:Boolean(c.locked)
+      })).sort((x,y) => Number(y.pinned) - Number(x.pinned) || y.updatedAt - x.updatedAt);
   } catch (e) {
     console.warn('Не удалось прочитать локальную историю чатов:', e);
     return [];
@@ -992,30 +1002,79 @@ function renderChatList() {
   const query = (document.getElementById('sidebar-search').value || '').trim().toLocaleLowerCase();
   container.innerHTML = '';
   let shown = 0;
-  [...conversations].sort((x,y) => y.updatedAt - x.updatedAt).forEach(conversation => {
-    if (query && !conversation.title.toLocaleLowerCase().includes(query)) return;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'history-item' + (conversation.id === currentChatId ? ' active' : '');
-    button.dataset.chatId = conversation.id;
-    const title = document.createElement('span');
-    title.className = 'history-title';
-    title.textContent = conversation.title || 'Новый чат';
-    button.appendChild(title);
-    if (conversation.unread > 0) {
-      const badge = document.createElement('span');
-      badge.className = 'history-unread';
-      badge.textContent = conversation.unread > 99 ? '99+' : String(conversation.unread);
-      button.appendChild(badge);
-    }
-    container.appendChild(button);
-    shown++;
+  const sorted = [...conversations].sort((a,b) =>
+    Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt
+  );
+  const groups = [
+    {label:'Ваши чаты', items:sorted.filter(item => !item.archived)},
+    {label:'Архив', items:sorted.filter(item => item.archived)}
+  ];
+  groups.forEach(group => {
+    const matches = group.items.filter(item => !query || (item.title || '').toLocaleLowerCase().includes(query));
+    if (!matches.length) return;
+    const heading = document.createElement('div');
+    heading.className = 'history-group-label';
+    heading.textContent = group.label;
+    container.appendChild(heading);
+    matches.forEach(conversation => {
+      const row = document.createElement('div');
+      row.className = 'history-row' + (conversation.id === currentChatId ? ' active-row' : '') + (conversation.archived ? ' archived-row' : '');
+      const openButton = document.createElement('button');
+      openButton.type = 'button';
+      openButton.className = 'history-item' + (conversation.id === currentChatId ? ' active' : '');
+      openButton.dataset.selectChat = conversation.id;
+      const title = document.createElement('span');
+      title.className = 'history-title';
+      title.textContent = conversation.title || 'Новый чат';
+      openButton.appendChild(title);
+      if (conversation.pinned) {
+        const pin = document.createElement('span');
+        pin.className = 'history-pin';
+        pin.textContent = '⌖';
+        pin.title = 'Закреплён';
+        openButton.appendChild(pin);
+      }
+      if (conversation.locked) {
+        const lock = document.createElement('span');
+        lock.className = 'history-lock';
+        lock.textContent = '🔒';
+        lock.title = 'Заблокирован';
+        openButton.appendChild(lock);
+      }
+      if (conversation.unread > 0) {
+        const badge = document.createElement('span');
+        badge.className = 'history-unread';
+        badge.textContent = conversation.unread > 99 ? '99+' : String(conversation.unread);
+        openButton.appendChild(badge);
+      }
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'history-more';
+      more.dataset.chatMenu = conversation.id;
+      more.setAttribute('aria-label', 'Действия с чатом');
+      more.title = 'Действия с чатом';
+      more.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
+      row.append(openButton, more);
+      container.appendChild(row);
+      shown++;
+    });
   });
   empty.hidden = shown > 0;
 }
+function renderCurrentChatTitle() {
+  const title = document.getElementById('current-chat-title');
+  const conversation = getCurrentConversation();
+  if (title) title.textContent = conversation ? (conversation.title || 'Новый чат') : 'ChatGPT';
+}
 function renderConversation() {
   chatInner.innerHTML = '';
+  renderCurrentChatTitle();
   const conversation = getCurrentConversation();
+  renderCurrentChatTitle();
+  inputEl.disabled = Boolean(conversation && conversation.locked);
+  attachBtn.disabled = Boolean(conversation && conversation.locked);
+  inputEl.placeholder = conversation && conversation.locked ? 'Этот чат заблокирован' : 'Спросить ChatGPT';
+  if (conversation && conversation.locked) sendBtn.disabled = true;
   if (!conversation || conversation.messages.length === 0) {
     renderWelcome();
   } else {
@@ -1074,6 +1133,7 @@ function updateAccountUI() {
   document.getElementById('profile-avatar').textContent = initial;
   document.getElementById('profile-name').textContent = name;
   document.getElementById('account-menu-name').textContent = name;
+  document.getElementById('account-menu-avatar').textContent = initial;
 }
 function logout() {
   if (typingEl) {
@@ -1302,7 +1362,10 @@ function initChat() {
     seenResponseEventIds = new Set(Array.isArray(savedSeen) ? savedSeen.map(String) : []);
   } catch (e) { seenResponseEventIds = new Set(); }
   conversations = loadConversations();
-  const savedActiveId = localStorage.getItem(activeChatStorageKey());
+  const hashMatch = location.hash.match(/(?:^#|&)chat=([^&]+)/);
+  let hashChatId = null;
+  try { hashChatId = hashMatch ? decodeURIComponent(hashMatch[1]) : null; } catch (e) {}
+  const savedActiveId = hashChatId || localStorage.getItem(activeChatStorageKey());
   let activeConversation = conversations.find(c => c.id === savedActiveId);
   if (!activeConversation) activeConversation = conversations[0] || null;
   if (!activeConversation) {
