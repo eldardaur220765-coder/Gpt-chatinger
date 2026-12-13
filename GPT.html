@@ -193,24 +193,24 @@ textarea::placeholder{color:#a0a0a0}
     background:var(--bg);
   }
   .composer{
-    position:relative;min-height:220px;height:220px;align-items:stretch;
-    padding:13px 15px 72px;border-radius:30px;gap:0;
+    position:relative;min-height:64px;height:auto;align-items:center;
+    padding:8px 10px 8px 15px;border-radius:28px;gap:9px;
   }
   .composer textarea{
-    align-self:stretch;width:100%;height:100%;min-height:0;max-height:none;
-    padding:7px 2px 0;font-size:16px;line-height:1.5;
+    align-self:center;flex:1;width:auto;height:auto;min-height:40px;max-height:150px;
+    padding:9px 0;font-size:16px;line-height:1.4;
   }
   .attach-btn{
-    position:absolute;left:17px;bottom:15px;width:42px;height:42px;
+    position:static;flex:0 0 36px;width:36px;height:36px;
     margin:0;color:#eee;
   }
   .attach-btn svg{width:24px;height:24px}
   .send{
-    position:absolute;right:14px;bottom:13px;width:54px;height:54px;
+    position:static;flex:0 0 42px;width:42px;height:42px;
     margin:0;background:#2f6fce;color:#fff;
   }
   .send:disabled{background:#2f6fce;color:#fff;opacity:.65}
-  .send svg{width:27px;height:27px}
+  .send svg{width:24px;height:24px}
   .disclaimer{display:none}
 }
 @media(max-width:380px){
