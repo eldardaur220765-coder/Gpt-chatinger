@@ -160,6 +160,62 @@ textarea::placeholder{color:#a0a0a0}
 }
 @media(max-width:370px){.welcome-grid{grid-template-columns:1fr}.welcome-screen{min-height:410px}}
 
+/* Мобильный интерфейс по референсам ChatGPT */
+.mobile-suggestions{display:none}
+@media(max-width:760px){
+  .model-selector{display:none}
+  .header-left{flex:1}
+  header{justify-content:space-between}
+  .welcome-screen{justify-content:center;min-height:0;flex:1;padding:0 0 34px}
+  .welcome-screen h1{font-size:25px;font-weight:450;letter-spacing:-.55px;margin:0 0 0;white-space:nowrap}
+  .welcome-screen .welcome-mark,.welcome-screen #welcome-subtitle{display:none}
+  .welcome-grid{display:none}
+  .mobile-suggestions{
+    width:100%;display:flex;flex-direction:column;gap:0;
+    margin-top:auto;padding:0 18px 22px;text-align:left;
+  }
+  .mobile-suggestion{
+    width:100%;min-height:55px;display:flex;align-items:center;gap:22px;
+    padding:8px 0;border:0;background:transparent;color:#aaa;
+    text-align:left;font-size:16px;font-weight:400;cursor:pointer;
+  }
+  .mobile-suggestion svg{
+    width:25px;height:25px;flex:0 0 25px;fill:none;stroke:#777;
+    stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+  }
+  .mobile-suggestion:active{color:#fff}
+  .mobile-suggestion:active svg{stroke:#fff}
+  .composer-area{
+    padding:8px 10px max(12px,env(safe-area-inset-bottom));
+    background:var(--bg);
+  }
+  .composer{
+    position:relative;min-height:220px;height:220px;align-items:stretch;
+    padding:13px 15px 72px;border-radius:30px;gap:0;
+  }
+  .composer textarea{
+    align-self:stretch;width:100%;height:100%;min-height:0;max-height:none;
+    padding:7px 2px 0;font-size:16px;line-height:1.5;
+  }
+  .attach-btn{
+    position:absolute;left:17px;bottom:15px;width:42px;height:42px;
+    margin:0;color:#eee;
+  }
+  .attach-btn svg{width:24px;height:24px}
+  .send{
+    position:absolute;right:14px;bottom:13px;width:54px;height:54px;
+    margin:0;background:#2f6fce;color:#fff;
+  }
+  .send:disabled{background:#2f6fce;color:#fff;opacity:.65}
+  .send svg{width:27px;height:27px}
+  .disclaimer{display:none}
+}
+@media(max-width:380px){
+  .welcome-screen h1{font-size:22px}
+  .mobile-suggestions{padding-left:12px;padding-right:12px}
+  .mobile-suggestion{font-size:15px}
+}
+
 .history-item{width:100%;display:flex;align-items:center;gap:8px;text-align:left;border:0;background:transparent}
 .history-item .history-title{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis}
 .history-item .history-unread{flex:0 0 auto;min-width:18px;padding:2px 6px;border-radius:10px;background:#555;color:#fff;text-align:center;font-size:10px}
@@ -854,6 +910,20 @@ function renderWelcome() {
         <button class="prompt-card" data-prompt="Помоги написать или улучшить код"><strong>Написать код</strong><span>Создать, исправить или объяснить программу</span></button>
         <button class="prompt-card" data-prompt="Помоги придумать идеи для моего проекта"><strong>Придумать идеи</strong><span>Найти варианты и наметить план</span></button>
         <button class="prompt-card" data-prompt="Составь краткий план по моей задаче"><strong>Составить план</strong><span>Разложить задачу на понятные шаги</span></button>
+      </div>
+      <div class="mobile-suggestions">
+        <button class="mobile-suggestion" data-prompt="Помоги мне узнать что-то новое">
+          <svg viewBox="0 0 24 24"><path d="M3 8.5 12 4l9 4.5-9 4.5-9-4.5Z"/><path d="M6 10v5c3.5 3 8.5 3 12 0v-5M21 9v6"/></svg>
+          <span>Узнать что-то новое</span>
+        </button>
+        <button class="mobile-suggestion" data-prompt="Помоги создать изображение">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          <span>Создать изображение</span>
+        </button>
+        <button class="mobile-suggestion" data-prompt="Помоги мне написать или отредактировать текст">
+          <svg viewBox="0 0 24 24"><path d="m4 20 4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Z"/><path d="m14.5 6.5 3 3"/></svg>
+          <span>Напиши или отредактируй</span>
+        </button>
       </div>
     </section>`;
   document.getElementById('welcome-subtitle').textContent = nickname ? `Привет, ${nickname}. Что будем делать сегодня?` : 'Задай вопрос, и начнём.';
