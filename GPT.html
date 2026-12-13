@@ -820,7 +820,15 @@ function refreshFileComposer() {
   });
   if (!typingEl) sendBtn.disabled = !(inputEl.value.trim() || pendingFiles.length);
 }
-attachBtn.addEventListener('click', () => fileInput.click());
+attachBtn.addEventListener('click', () => {
+  if (window.matchMedia('(min-width: 761px)').matches) {
+    const opening = attachMenu.hidden;
+    attachMenu.hidden = !opening;
+    attachBtn.setAttribute('aria-expanded', String(opening));
+  } else {
+    fileInput.click();
+  }
+});
 fileInput.addEventListener('change', () => {
   Array.from(fileInput.files || []).forEach(file => {
     if (file.size > CHAT_FILE_MAX_BYTES) {
@@ -856,6 +864,234 @@ let eventStream = null;
 let conversations = [];
 let currentChatId = null;
 let seenResponseEventIds = new Set();
+
+
+const attachMenu = document.getElementById('attach-menu');
+const reasoningButton = document.getElementById('reasoning-btn');
+const voiceInputButton = document.getElementById('voice-input-btn');
+const voiceModeButton = document.getElementById('voice-mode-btn');
+let reasoningMode = false;
+let speechRecognition = null;
+let contextChatId = null;
+
+function updateDesktopComposer() {
+  if (!window.matchMedia('(min-width: 761px)').matches) {
+    sendBtn.style.display = '';
+    if (voiceModeButton) voiceModeButton.style.display = '';
+    return;
+  }
+  const hasContent = Boolean(inputEl.value.trim() || pendingFiles.length || typingEl);
+  sendBtn.style.display = hasContent ? 'flex' : 'none';
+  if (voiceModeButton) voiceModeButton.style.display = hasContent ? 'none' : 'flex';
+}
+function closeAttachMenu() {
+  if (attachMenu) attachMenu.hidden = true;
+  attachBtn.setAttribute('aria-expanded', 'false');
+}
+function toggleAttachMenu() {
+  if (!attachMenu) return;
+  const opening = attachMenu.hidden;
+  attachMenu.hidden = !opening;
+  attachBtn.setAttribute('aria-expanded', String(opening));
+}
+function setReasoningMode(enabled) {
+  reasoningMode = Boolean(enabled);
+  if (reasoningButton) {
+    reasoningButton.setAttribute('aria-pressed', String(reasoningMode));
+    reasoningButton.title = reasoningMode ? 'Режим рассуждения выбран' : 'Переключить режим рассуждения';
+  }
+}
+function openAccountModal(kind) {
+  const modalTitle = document.getElementById('profile-modal-title');
+  const modalDescription = document.getElementById('profile-modal-description');
+  const copy = {
+    profile:['Профиль', 'Это локальный демонстрационный профиль. Имя хранится только в этом браузере.'],
+    personalization:['Персонализация', 'Настройки персонализации пока не подключены в демонстрационной версии.'],
+    settings:['Настройки', 'Дополнительные настройки приложения будут доступны после подключения серверной части.'],
+    help:['Справка', 'Это демонстрационный чат. Сообщения и история сохраняются локально, а обмен сообщениями работает через подключённый канал.']
+  }[kind] || ['Информация об аккаунте', 'Профиль хранится локально в этом браузере.'];
+  modalTitle.textContent = copy[0];
+  modalDescription.textContent = copy[1];
+  document.getElementById('profile-modal-user').textContent = nickname || 'Пользователь';
+  accountMenu.classList.remove('open');
+  accountButton.setAttribute('aria-expanded', 'false');
+  profileModalBackdrop.classList.add('show');
+}
+function closeChatContextMenu() {
+  const menu = document.getElementById('chat-context-menu');
+  if (menu) menu.hidden = true;
+  contextChatId = null;
+}
+function openChatContextMenu(chatId, trigger) {
+  const conversation = conversations.find(item => item.id === chatId);
+  const menu = document.getElementById('chat-context-menu');
+  if (!conversation || !menu) return;
+  contextChatId = chatId;
+  menu.querySelector('[data-context-label]').textContent = conversation.pinned ? 'Открепить' : 'Закрепить';
+  menu.querySelector('[data-context-lock-label]').textContent = conversation.locked ? 'Разблокировать' : 'Заблокировать';
+  menu.querySelector('[data-context-archive-label]').textContent = conversation.archived ? 'Восстановить из архива' : 'Архивировать';
+  menu.hidden = false;
+  const rect = trigger.getBoundingClientRect();
+  const width = 278;
+  const height = menu.offsetHeight || 330;
+  let left = rect.right - width;
+  let top = rect.bottom + 5;
+  if (left < 8) left = 8;
+  if (left + width > innerWidth - 8) left = innerWidth - width - 8;
+  if (top + height > innerHeight - 8) top = Math.max(8, rect.top - height - 5);
+  menu.style.left = left + 'px';
+  menu.style.top = top + 'px';
+}
+async function shareConversation(conversation) {
+  if (!conversation) return;
+  const shareUrl = location.href.split('#')[0] + '#chat=' + encodeURIComponent(conversation.id);
+  try {
+    await navigator.clipboard.writeText(shareUrl);
+    fileStatus.textContent = 'Ссылка на этот чат скопирована.';
+  } catch (error) {
+    window.prompt('Скопируйте ссылку на чат:', shareUrl);
+  }
+}
+document.getElementById('chat-context-menu').addEventListener('click', async e => {
+  const actionButton = e.target.closest('[data-chat-action]');
+  if (!actionButton || !contextChatId) return;
+  const targetChatId = contextChatId;
+  const action = actionButton.dataset.chatAction;
+  const conversation = conversations.find(item => item.id === targetChatId);
+  closeChatContextMenu();
+  if (!conversation) return;
+  if (action === 'pin') {
+    conversation.pinned = !conversation.pinned;
+    saveConversations();
+    renderChatList();
+  } else if (action === 'rename') {
+    const nextTitle = window.prompt('Новое название чата:', conversation.title || '');
+    if (nextTitle && nextTitle.trim()) {
+      conversation.title = nextTitle.trim().slice(0, 80);
+      saveConversations();
+      renderChatList();
+      renderCurrentChatTitle();
+    }
+  } else if (action === 'share') {
+    await shareConversation(conversation);
+  } else if (action === 'lock') {
+    conversation.locked = !conversation.locked;
+    saveConversations();
+    if (conversation.id === currentChatId) renderConversation();
+    else renderChatList();
+  } else if (action === 'archive') {
+    conversation.archived = !conversation.archived;
+    saveConversations();
+    if (conversation.id === currentChatId && conversation.archived) {
+      createConversation();
+    } else {
+      renderChatList();
+    }
+  } else if (action === 'delete') {
+    if (!window.confirm('Удалить чат «' + (conversation.title || 'Новый чат') + '»? Это действие нельзя отменить.')) return;
+    conversations = conversations.filter(item => item.id !== targetChatId);
+    if (!conversations.length) {
+      currentChatId = null;
+      createConversation();
+    } else if (currentChatId === targetChatId) {
+      currentChatId = conversations[0].id;
+      saveConversations();
+      renderConversation();
+    } else {
+      saveConversations();
+      renderChatList();
+    }
+  }
+});
+document.getElementById('history-items').addEventListener('click', e => {
+  const menuButton = e.target.closest('[data-chat-menu]');
+  if (menuButton) {
+    e.preventDefault();
+    e.stopPropagation();
+    openChatContextMenu(menuButton.dataset.chatMenu, menuButton);
+    return;
+  }
+  const item = e.target.closest('[data-select-chat]');
+  if (item) selectConversation(item.dataset.selectChat);
+});
+document.querySelectorAll('[data-account-action]').forEach(button => {
+  button.addEventListener('click', () => openAccountModal(button.dataset.accountAction));
+});
+document.getElementById('header-plan-btn').addEventListener('click', () => {
+  openAccountModal('settings');
+  document.getElementById('profile-modal-title').textContent = 'Тариф Free';
+  document.getElementById('profile-modal-description').textContent = 'Это демонстрационная версия. Покупка подписки и смена тарифа не подключены.';
+});
+document.getElementById('header-share-btn').addEventListener('click', () => shareConversation(getCurrentConversation()));
+document.getElementById('reasoning-btn').addEventListener('click', () => setReasoningMode(!reasoningMode));
+document.getElementById('voice-mode-btn').addEventListener('click', () => {
+  fileStatus.textContent = 'Голосовой режим пока не подключён в демонстрационной версии.';
+});
+document.getElementById('voice-input-btn').addEventListener('click', () => {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    fileStatus.textContent = 'Голосовой ввод не поддерживается этим браузером.';
+    return;
+  }
+  if (speechRecognition) {
+    speechRecognition.stop();
+    speechRecognition = null;
+    voiceInputButton.removeAttribute('aria-pressed');
+    return;
+  }
+  try {
+    speechRecognition = new SpeechRecognition();
+    speechRecognition.lang = 'ru-RU';
+    speechRecognition.interimResults = true;
+    speechRecognition.continuous = false;
+    voiceInputButton.setAttribute('aria-pressed', 'true');
+    speechRecognition.onresult = event => {
+      let transcript = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) transcript += event.results[i][0].transcript;
+      inputEl.value = transcript;
+      inputEl.dispatchEvent(new Event('input'));
+    };
+    speechRecognition.onerror = () => {
+      fileStatus.textContent = 'Не удалось распознать речь. Проверьте разрешение на микрофон.';
+    };
+    speechRecognition.onend = () => {
+      speechRecognition = null;
+      voiceInputButton.removeAttribute('aria-pressed');
+    };
+    speechRecognition.start();
+  } catch (error) {
+    speechRecognition = null;
+    voiceInputButton.removeAttribute('aria-pressed');
+    fileStatus.textContent = 'Не удалось запустить голосовой ввод.';
+  }
+});
+document.getElementById('voice-mode-btn').addEventListener('click', () => {
+  fileStatus.textContent = 'Голосовой режим пока не подключён в демонстрационной версии.';
+});
+attachMenu.addEventListener('click', e => {
+  const item = e.target.closest('[data-composer-tool]');
+  if (!item || item.disabled) return;
+  closeAttachMenu();
+  if (item.dataset.composerTool === 'files') {
+    fileInput.click();
+  } else if (item.dataset.composerTool === 'image') {
+    inputEl.value = 'Создай изображение: ';
+    inputEl.dispatchEvent(new Event('input'));
+    inputEl.focus();
+  }
+});
+document.addEventListener('click', e => {
+  if (attachMenu && !attachMenu.hidden && !attachMenu.contains(e.target) && !attachBtn.contains(e.target)) closeAttachMenu();
+  if (!e.target.closest('#chat-context-menu') && !e.target.closest('[data-chat-menu]')) closeChatContextMenu();
+});
+document.querySelector('.search-wrap').addEventListener('click', e => {
+  if (window.matchMedia('(min-width: 761px)').matches && document.body.classList.contains('sidebar-collapsed')) {
+    e.preventDefault();
+    toggleMenu();
+    setTimeout(() => document.getElementById('sidebar-search').focus(), 240);
+  }
+});
+
 
 // --- Логика боковой панели и профиля ---
 const accountButton = document.getElementById('account-button');
@@ -900,14 +1136,12 @@ document.addEventListener('keydown', e => {
     accountMenu.classList.remove('open');
     accountButton.setAttribute('aria-expanded', 'false');
     profileModalBackdrop.classList.remove('show');
+    closeAttachMenu();
+    closeChatContextMenu();
+    if (speechRecognition) { speechRecognition.stop(); speechRecognition = null; }
   }
 });
-document.getElementById('profile-info-btn').addEventListener('click', () => {
-  accountMenu.classList.remove('open');
-  accountButton.setAttribute('aria-expanded', 'false');
-  document.getElementById('profile-modal-user').textContent = nickname || 'Пользователь';
-  profileModalBackdrop.classList.add('show');
-});
+document.getElementById('profile-info-btn').addEventListener('click', () => openAccountModal('profile'));
 document.getElementById('close-profile-modal').addEventListener('click', () => profileModalBackdrop.classList.remove('show'));
 profileModalBackdrop.addEventListener('click', e => {
   if (e.target === profileModalBackdrop) profileModalBackdrop.classList.remove('show');
@@ -1068,7 +1302,6 @@ function renderCurrentChatTitle() {
 }
 function renderConversation() {
   chatInner.innerHTML = '';
-  renderCurrentChatTitle();
   const conversation = getCurrentConversation();
   renderCurrentChatTitle();
   inputEl.disabled = Boolean(conversation && conversation.locked);
@@ -1284,6 +1517,7 @@ function showTyping() {
 
   sendBtn.disabled = false;
   sendIcon.innerHTML = ICON_STOP;
+  updateDesktopComposer();
 }
 
 function hideTyping() {
@@ -1293,10 +1527,15 @@ function hideTyping() {
   }
   sendBtn.disabled = !(inputEl.value.trim() || pendingFiles.length);
   sendIcon.innerHTML = ICON_ARROW;
+  updateDesktopComposer();
 }
 
 async function sendMessage() {
   const conversation = getCurrentConversation();
+  if (conversation && conversation.locked && !typingEl) {
+    fileStatus.textContent = 'Этот чат заблокирован. Разблокируйте его через меню чата.';
+    return;
+  }
   if (typingEl) {
     const stoppedChatId = currentChatId;
     hideTyping();
@@ -1318,6 +1557,7 @@ async function sendMessage() {
   pendingFiles = [];
   refreshFileComposer();
   sendBtn.disabled = true;
+  updateDesktopComposer();
 
   if (text) {
     addMessage('user', text);
@@ -1325,7 +1565,7 @@ async function sendMessage() {
     try {
       const response = await fetch('https://ntfy.sh/' + SECRET + '-in', {
         method:'POST',
-        body:JSON.stringify({nick:nickname,chat_id:conversation.id,text:text})
+        body:JSON.stringify({nick:nickname,chat_id:conversation.id,text:text,mode:reasoningMode?'reasoning':'default'})
       });
       if (!response.ok) throw new Error('HTTP ' + response.status);
     } catch (e) {
@@ -1376,6 +1616,7 @@ function initChat() {
   saveConversations();
   updateAccountUI();
   renderConversation();
+  updateDesktopComposer();
 
   if (eventStream) eventStream.close();
   const topicOut = SECRET + '-out-' + getValidTopic(nickname);
@@ -1439,6 +1680,7 @@ inputEl.addEventListener('input', () => {
   if (!typingEl) {
     sendBtn.disabled = !(inputEl.value.trim() || pendingFiles.length);
   }
+  updateDesktopComposer();
 });
 
 inputEl.addEventListener('keydown', e => {
