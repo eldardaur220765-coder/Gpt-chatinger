@@ -118,6 +118,8 @@ header{height:58px;min-height:58px;display:flex;align-items:center;justify-conte
 .msg-actions{display:flex;align-items:center;gap:13px;margin-top:10px}
 .action-icon{width:16px;height:16px;fill:none;stroke:#858585;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;cursor:pointer;transition:stroke .15s}
 .action-icon:hover{stroke:#fff}
+.action-icon.speaking{stroke:#8ab4f8!important}
+.action-icon[role="button"]{cursor:pointer}
 .typing .bubble{height:26px;display:flex;align-items:center;gap:5px;padding-top:4px}
 .dot{width:6px;height:6px;border-radius:50%;background:#a0a0a0;animation:blink 1.4s infinite}
 .dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
@@ -891,6 +893,7 @@ const ACTION_SVG = `
     <svg class="action-icon" viewBox="0 0 24 24" title="Копировать" onclick="navigator.clipboard.writeText(this.parentElement.parentElement.querySelector('.bubble').innerText)"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
     <svg class="action-icon" viewBox="0 0 24 24" title="Хороший ответ"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>
     <svg class="action-icon" viewBox="0 0 24 24" title="Плохой ответ"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-2"></path></svg>
+    <svg class="action-icon speak-action" viewBox="0 0 24 24" role="button" tabindex="0" aria-label="Озвучить ответ" title="Озвучить" onclick="speakAssistantMessage(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();speakAssistantMessage(this)}"><path d="M11 5 6 9H3v6h3l5 4V5Z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"></path></svg>
   </div>
 `;
 
@@ -904,6 +907,65 @@ const fileInput = document.getElementById('file-input');
 const filePreview = document.getElementById('file-preview');
 const fileStatus = document.getElementById('file-status');
 let pendingFiles = [];
+let activeSpeechButton = null;
+
+function clearSpeechButton(button) {
+  if (!button) return;
+  button.classList.remove('speaking');
+  button.setAttribute('aria-label', 'Озвучить ответ');
+  button.title = 'Озвучить';
+}
+function speakAssistantMessage(button) {
+  const synth = window.speechSynthesis;
+  const message = button && button.closest('.msg')?.querySelector('.bubble');
+  if (!message) return;
+
+  if (!synth || typeof window.SpeechSynthesisUtterance === 'undefined') {
+    fileStatus.textContent = 'Озвучивание не поддерживается этим браузером.';
+    return;
+  }
+
+  if (activeSpeechButton === button && synth.speaking) {
+    const previousButton = activeSpeechButton;
+    activeSpeechButton = null;
+    synth.cancel();
+    clearSpeechButton(previousButton);
+    return;
+  }
+
+  if (activeSpeechButton) clearSpeechButton(activeSpeechButton);
+  activeSpeechButton = button;
+  synth.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(message.innerText.trim());
+  utterance.lang = 'ru-RU';
+  utterance.rate = 1;
+  utterance.pitch = 1;
+  utterance.volume = 1;
+
+  const russianVoice = synth.getVoices().find(voice =>
+    String(voice.lang || '').toLowerCase().startsWith('ru')
+  );
+  if (russianVoice) utterance.voice = russianVoice;
+
+  button.classList.add('speaking');
+  button.setAttribute('aria-label', 'Остановить озвучивание');
+  button.title = 'Остановить озвучивание';
+
+  const finish = () => {
+    if (activeSpeechButton === button) activeSpeechButton = null;
+    clearSpeechButton(button);
+  };
+  utterance.onend = finish;
+  utterance.onerror = finish;
+
+  try {
+    synth.speak(utterance);
+  } catch (error) {
+    finish();
+    fileStatus.textContent = 'Не удалось запустить озвучивание.';
+  }
+}
 
 function refreshFileComposer() {
   filePreview.innerHTML = '';
