@@ -473,8 +473,9 @@ textarea::placeholder{color:#a0a0a0}
   body.sidebar-collapsed .sidebar-brand-title,
   body.sidebar-collapsed .sidebar-top-actions{display:none}
   body.sidebar-collapsed .brand-mark{display:flex;position:relative;align-items:center;justify-content:center}
-  body.sidebar-collapsed .brand-mark:hover .brand-logo,
-  body.sidebar-collapsed .brand-mark:focus-visible .brand-logo{opacity:0}
+  body.sidebar-collapsed .brand-mark>svg:first-child{width:25px;height:25px;transition:opacity .12s}
+  body.sidebar-collapsed .brand-mark:hover>svg:first-child,
+  body.sidebar-collapsed .brand-mark:focus-visible>svg:first-child{opacity:0}
   body.sidebar-collapsed .brand-mark:hover .brand-expand-icon,
   body.sidebar-collapsed .brand-mark:focus-visible .brand-expand-icon{opacity:1}
   body.sidebar-collapsed #menu-btn{display:none!important}
@@ -489,7 +490,9 @@ textarea::placeholder{color:#a0a0a0}
 }
 @media(max-width:760px){
   .sidebar-brand-title{display:inline}
-  .sidebar-top-actions{display:none}
+  .sidebar-top-actions{display:flex}
+  #sidebar-search-toggle,.desktop-collapse-button{display:none!important}
+  #close-sidebar{display:flex}
   .brand-mark{display:flex}
 }
 
