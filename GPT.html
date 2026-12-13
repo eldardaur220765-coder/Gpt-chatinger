@@ -259,6 +259,169 @@ textarea::placeholder{color:#a0a0a0}
 .chat-attachment-name{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e9f3ff;font-size:13px;text-decoration:none}
 .chat-attachment-name:hover{text-decoration:underline}
 .chat-attachment-meta{color:#a5a5a5;font-size:11px}
+
+/* Desktop layout aligned to supplied ChatGPT references. */
+@media(min-width:761px){
+  :root{--bg:#000;--sidebar:#171717}
+  html,body{background:#000}
+  #sidebar{
+    width:clamp(280px,24.3vw,430px);background:#000;border-right:1px solid #242424;
+    padding:14px 13px 12px;
+  }
+  main{margin-left:clamp(280px,24.3vw,430px);background:#000}
+  header{height:58px;min-height:58px;padding:0 26px;background:#000}
+  #menu-btn{display:none}
+  .model-selector{max-width:min(54vw,560px);padding:7px 8px;font-size:16px}
+  .model-selector span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .header-right{gap:12px}
+  .header-plan{
+    display:flex;align-items:center;gap:7px;padding:8px 10px;border:0;border-radius:9px;
+    background:transparent;color:#64aaff;font-size:14px;font-weight:600;cursor:pointer
+  }
+  .header-plan:hover{background:#171717}
+  .header-plan svg{width:18px;height:18px;fill:#64aaff}
+  #header-new-chat-btn{display:none}
+  .header-share-btn{width:36px;height:36px}
+  .chat{padding:0 0 12px;background:#000}
+  .chat-inner{max-width:1010px;padding:18px 22px 34px;gap:38px}
+  .welcome-screen{min-height:calc(100dvh - 176px);justify-content:center;padding:0 0 12px}
+  .welcome-screen .welcome-mark,.welcome-screen #welcome-subtitle,.welcome-screen .welcome-grid{display:none}
+  .welcome-screen h1{margin:0;font-size:30px;line-height:1.25;font-weight:450;letter-spacing:-.7px;color:#e8e8e8}
+  .mobile-welcome-title{display:none!important}
+  .desktop-welcome-title{display:inline}
+  .msg{width:100%;gap:0}
+  .avatar-wrap{display:none}
+  .msg.ai>div:not(.avatar-wrap){width:100%;max-width:100%}
+  .bubble{font-size:16px;line-height:1.62}
+  .msg.user .bubble{
+    max-width:min(78%,720px);padding:17px 21px;border-radius:27px;
+    background:#102344;color:#f5f8ff;font-size:16px;line-height:1.5
+  }
+  .msg.ai .bubble{padding:0;color:#ededed}
+  .msg.ai .bubble p{margin:0 0 17px}
+  .msg.ai .bubble h1,.msg.ai .bubble h2,.msg.ai .bubble h3{margin:25px 0 12px;line-height:1.35}
+  .msg-actions{gap:16px;margin-top:16px}
+  .action-icon{width:19px;height:19px}
+  .composer-area{padding:10px 24px 25px;background:linear-gradient(180deg,rgba(0,0,0,0),#000 18%)}
+  .composer{
+    max-width:960px;min-height:65px;padding:8px 10px 8px 18px;gap:10px;
+    border:1px solid #292929;border-radius:34px;background:#1b1b1b;box-shadow:none
+  }
+  .composer:focus-within{border-color:#3e3e3e}
+  .composer textarea{padding:10px 0 9px;font-size:16px;line-height:1.45}
+  .composer textarea::placeholder{color:#a6a6a6}
+  .attach-btn{width:40px;height:40px;flex-basis:40px;color:#dedede}
+  .attach-btn svg{width:23px;height:23px}
+  .composer-tool{
+    flex:0 0 auto;min-height:40px;display:flex;align-items:center;gap:7px;padding:0 8px;
+    border:0;border-radius:9px;background:transparent;color:#aaa;font-size:14px;white-space:nowrap;cursor:pointer
+  }
+  .composer-tool:hover,.composer-tool[aria-pressed=true]{background:#292929;color:#eee}
+  .composer-tool svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .voice-input-btn{width:38px;height:40px;flex:0 0 38px;justify-content:center;padding:0}
+  .voice-input-btn svg{width:22px;height:22px}
+  .send{width:46px;height:46px;flex-basis:46px;margin:0;background:#3478e5;color:#061a35}
+  .send:disabled{background:#3478e5;color:#061a35;opacity:1}
+  .send svg{width:23px;height:23px}
+  .voice-mode-btn{
+    width:46px;height:46px;flex:0 0 46px;display:flex;align-items:center;justify-content:center;
+    border:0;border-radius:50%;background:#3478e5;color:#071b35;cursor:pointer
+  }
+  .voice-mode-btn:hover{background:#4a8af2}
+  .voice-mode-btn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .file-preview-list,.file-status{max-width:960px}
+  .disclaimer{max-width:960px;margin-top:8px;color:#898989;font-size:12px}
+  .history-row{position:relative;display:flex;align-items:center;gap:2px}
+  .history-row .history-item{min-width:0;flex:1;height:44px;padding:0 12px;border-radius:9px}
+  .history-row .history-more{
+    width:33px;height:33px;flex:0 0 33px;display:flex;align-items:center;justify-content:center;
+    border:0;border-radius:8px;background:transparent;color:#aaa;opacity:0;cursor:pointer
+  }
+  .history-row:hover .history-more,.history-row .history-more:focus-visible,.history-row.active-row .history-more{opacity:1}
+  .history-row .history-more:hover{background:#303030;color:#fff}
+  .history-row .history-more svg{width:17px;height:17px;fill:currentColor}
+  .history-group-label{padding:17px 10px 7px;color:#929292;font-size:13px;font-weight:650}
+  .history-row.archived-row .history-item{color:#999}
+  .account-button{min-height:62px;padding:7px 10px}
+  .profile-avatar{width:31px;height:31px;flex-basis:31px;background:#20c77a;color:#fff;font-size:11px;font-weight:500}
+  .account-meta strong{font-size:14px}.account-meta small{font-size:12px}
+  .account-menu{
+    left:0;right:auto;bottom:calc(100% + 9px);width:min(410px,calc(100vw - 28px));
+    padding:9px;border-radius:19px;background:#292929;border:1px solid #3b3b3b;
+    box-shadow:0 18px 55px rgba(0,0,0,.52)
+  }
+  .account-menu-head{flex-direction:row;align-items:center;gap:10px;padding:11px 12px 14px}
+  .account-menu-head .account-menu-avatar{
+    width:27px;height:27px;flex:0 0 27px;display:grid;place-items:center;
+    border-radius:50%;background:#20c77a;color:#fff;font-size:10px
+  }
+  .account-menu-head .account-menu-identity{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+  .account-menu-head strong{font-size:14px;font-weight:500}
+  .account-menu-head small{font-size:12px;color:#aaa}
+  .account-menu-head .account-menu-chevron{color:#aaa;font-size:22px}
+  .account-menu-divider{margin:5px 7px 8px;background:#484848}
+  .account-menu-item{min-height:43px;gap:12px;padding:10px 12px;border-radius:9px;font-size:14px}
+  .account-menu-item svg{width:20px;height:20px}
+  .chat-context-menu{
+    position:fixed;z-index:230;width:278px;padding:7px;border:1px solid #3b3b3b;
+    border-radius:15px;background:#292929;box-shadow:0 16px 48px rgba(0,0,0,.55)
+  }
+  .chat-context-menu[hidden],.attach-menu[hidden]{display:none}
+  .chat-context-item{
+    width:100%;min-height:41px;display:flex;align-items:center;gap:11px;padding:8px 10px;
+    border:0;border-radius:9px;background:transparent;color:#e4e4e4;text-align:left;font-size:14px;cursor:pointer
+  }
+  .chat-context-item:hover{background:#3a3a3a}
+  .chat-context-item svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .chat-context-item .shortcut{margin-left:auto;color:#aaa;font-size:12px}
+  .chat-context-item.danger{color:#ff7373}
+  .chat-context-divider{height:1px;margin:6px 5px;background:#444}
+  .chat-context-item:disabled{opacity:.42;cursor:default}
+  .attach-menu{
+    position:absolute;z-index:225;left:max(24px,calc((100% - 960px)/2));bottom:calc(100% - 1px);
+    width:min(510px,calc(100% - 48px));max-height:min(70vh,570px);overflow:auto;padding:8px;
+    border:1px solid #444;border-radius:17px;background:#292929;box-shadow:0 18px 52px rgba(0,0,0,.55)
+  }
+  .attach-menu-item{
+    width:100%;min-height:48px;display:flex;align-items:center;gap:12px;padding:8px 11px;
+    border:0;border-radius:10px;background:transparent;color:#e3e3e3;text-align:left;cursor:pointer
+  }
+  .attach-menu-item:hover{background:#3a3a3a}
+  .attach-menu-item>svg{width:21px;height:21px;flex:0 0 21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .attach-menu-copy{min-width:0;display:flex;flex-direction:column;gap:3px}
+  .attach-menu-copy strong{font-size:14px;font-weight:500}
+  .attach-menu-copy small{color:#aaa;font-size:12px}
+  .attach-menu-item:disabled{opacity:.46;cursor:default}
+  .attach-menu-item:disabled:hover{background:transparent}
+  .desktop-only{display:flex}
+}
+@media(min-width:761px){
+  body.sidebar-collapsed #sidebar{width:70px;transform:none;padding:14px 9px 12px;align-items:center}
+  body.sidebar-collapsed main{margin-left:70px}
+  body.sidebar-collapsed .sidebar-topbar{width:100%;justify-content:center;padding:0}
+  body.sidebar-collapsed .sidebar-brand{justify-content:center}
+  body.sidebar-collapsed .sidebar-brand>span:last-child,
+  body.sidebar-collapsed .close-sidebar,
+  body.sidebar-collapsed .sidebar-section,
+  body.sidebar-collapsed .history-list,
+  body.sidebar-collapsed .account-meta,
+  body.sidebar-collapsed .account-more{display:none}
+  body.sidebar-collapsed .sidebar-actions{width:100%;align-items:center;margin:20px 0 0;gap:10px}
+  body.sidebar-collapsed .sidebar-action{width:48px;height:46px;justify-content:center;padding:0}
+  body.sidebar-collapsed .sidebar-action span{display:none}
+  body.sidebar-collapsed .search-wrap{width:48px;height:44px;justify-content:center;padding:0;border:0;cursor:pointer}
+  body.sidebar-collapsed .search-wrap input{display:none}
+  body.sidebar-collapsed .sidebar-footer{width:100%;padding-top:0;border:0}
+  body.sidebar-collapsed .account-button{width:48px;height:48px;min-height:48px;justify-content:center;padding:0;margin:0 auto}
+  body.sidebar-collapsed .account-menu{left:58px;bottom:0}
+  body.sidebar-collapsed #menu-btn{display:flex}
+}
+@media(max-width:760px){
+  .header-plan,.header-share-btn,.composer-tool,.voice-input-btn,.voice-mode-btn,.attach-menu{display:none!important}
+  .chat-context-menu{display:none!important}
+  .history-row .history-more{display:none}
+}
+
 </style>
 </head>
 <body>
@@ -304,35 +467,77 @@ textarea::placeholder{color:#a0a0a0}
 
   <div class="sidebar-footer">
     <div class="account-menu" id="account-menu">
-      <div class="account-menu-head"><strong id="account-menu-name">Пользователь</strong><small>Личный профиль</small></div>
+      <div class="account-menu-head">
+        <span class="account-menu-avatar" id="account-menu-avatar">U</span>
+        <span class="account-menu-identity"><strong id="account-menu-name">Пользователь</strong><small>Free</small></span>
+        <span class="account-menu-chevron">›</span>
+      </div>
       <div class="account-menu-divider"></div>
-      <button class="account-menu-item" id="profile-info-btn">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.1 3.2-5 7-5s6.3 1.9 7 5"/></svg>
-        Информация об аккаунте
+      <button class="account-menu-item" data-account-action="personalization">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Персонализация
+      </button>
+      <button class="account-menu-item" id="profile-info-btn" data-account-action="profile">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.1 3.2-5 7-5s6.3 1.9 7 5"/></svg>Профиль
+      </button>
+      <button class="account-menu-item" data-account-action="settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M19 13.5v-3l-2-.7-.8-1.8.9-1.9-2.1-2.1-1.9.9-1.8-.8-.7-2h-3l-.7 2-1.8.8-1.9-.9-2.1 2.1.9 1.9-.8 1.8-2 .7v3l2 .7.8 1.8-.9 1.9 2.1 2.1 1.9-.9 1.8.8.7 2h3l.7-2 1.8-.8 1.9.9 2.1-2.1-.9-1.9.8-1.8z"/></svg>Настройки
       </button>
       <div class="account-menu-divider"></div>
+      <button class="account-menu-item" data-account-action="help">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.3-1.8 3"/><path d="M12 17.5v.1"/></svg>Справка
+      </button>
       <button class="account-menu-item danger" id="logout-btn">
-        <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
-        Выйти из аккаунта
+        <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>Выйти
       </button>
     </div>
 
     <button class="account-button" id="account-button" type="button" aria-expanded="false">
       <span class="profile-avatar" id="profile-avatar">U</span>
-      <span class="account-meta"><strong id="profile-name">Пользователь</strong><small>Личный аккаунт</small></span>
+      <span class="account-meta"><strong id="profile-name">Пользователь</strong><small>Free</small></span>
       <svg class="account-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
     </button>
   </div>
 </aside>
+<div class="chat-context-menu" id="chat-context-menu" hidden>
+  <button class="chat-context-item" type="button" data-chat-action="pin">
+    <svg viewBox="0 0 24 24"><path d="m16 3 5 5-4 1-4 4-1 6-2-2-2-2 6-1 4-4zM9 15l-5 5"/></svg><span data-context-label>Закрепить</span><span class="shortcut">P</span>
+  </button>
+  <button class="chat-context-item" type="button" data-chat-action="rename">
+    <svg viewBox="0 0 24 24"><path d="m4 20 4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Z"/></svg>Переименовать<span class="shortcut">R</span>
+  </button>
+  <button class="chat-context-item" type="button" data-chat-action="share">
+    <svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Поделиться
+  </button>
+  <button class="chat-context-item" type="button" data-chat-action="lock">
+    <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span data-context-lock-label>Заблокировать</span>
+  </button>
+  <button class="chat-context-item" type="button" disabled>
+    <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3z"/></svg>Переместить в проект<span class="shortcut">›</span>
+  </button>
+  <button class="chat-context-item" type="button" data-chat-action="archive">
+    <svg viewBox="0 0 24 24"><path d="M3 5h18v4H3zM5 9v11h14V9M10 13h4"/></svg><span data-context-archive-label>Архивировать</span><span class="shortcut">A</span>
+  </button>
+  <div class="chat-context-divider"></div>
+  <button class="chat-context-item danger" type="button" data-chat-action="delete">
+    <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6"/></svg>Удалить
+  </button>
+</div>
 <main>
   <header>
   <div class="header-left">
     <button class="header-btn" id="menu-btn" aria-label="Открыть боковую панель">
       <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
-    <div class="model-selector"><span>ChatGPT</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
+    <div class="model-selector"><span id="current-chat-title">ChatGPT</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
   </div>
   <div class="header-right">
+    <button class="header-plan" id="header-plan-btn" type="button" title="Информация о тарифе">
+      <svg viewBox="0 0 24 24"><path d="m12 2 2.3 6.7L21 11l-6.7 2.3L12 20l-2.3-6.7L3 11l6.7-2.3L12 2Z"/></svg>
+      Сменить план
+    </button>
+    <button class="header-btn header-share-btn" id="header-share-btn" type="button" title="Поделиться чатом" aria-label="Поделиться чатом">
+      <svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+    </button>
     <button class="header-btn" id="header-new-chat-btn" title="Новый чат" aria-label="Новый чат">
       <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
     </button>
@@ -349,11 +554,40 @@ textarea::placeholder{color:#a0a0a0}
         <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
       </button>
       <input class="file-input" id="file-input" type="file" multiple>
-<textarea id="input" rows="1" placeholder="Спросите что-нибудь…"></textarea>
+<textarea id="input" rows="1" placeholder="Спросить ChatGPT"></textarea>
+      <button class="composer-tool desktop-only reasoning-btn" id="reasoning-btn" type="button" aria-pressed="false" title="Переключить режим рассуждения">
+        <svg viewBox="0 0 24 24"><path d="M9 3.5a3.5 3.5 0 0 0-3.3 4.7A3.8 3.8 0 0 0 6 15.5 3.5 3.5 0 0 0 9 21c1.7 0 3-1.3 3-3V6.5A3 3 0 0 0 9 3.5ZM15 3.5a3.5 3.5 0 0 1 3.3 4.7 3.8 3.8 0 0 1-.3 7.3 3.5 3.5 0 0 1-3 5.5c-1.7 0-3-1.3-3-3V6.5a3 3 0 0 1 3-3Z"/></svg><span>Размышление</span>
+      </button>
+      <button class="composer-tool voice-input-btn desktop-only" id="voice-input-btn" type="button" aria-label="Голосовой ввод" title="Голосовой ввод">
+        <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg>
+      </button>
+      <button class="voice-mode-btn desktop-only" id="voice-mode-btn" type="button" aria-label="Голосовой режим" title="Голосовой режим">
+        <svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m4-15v18m4-13v8m4-11v14m4-10v6"/></svg>
+      </button>
       <button class="send" id="send" disabled>
         <svg id="send-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 19V5M5 12l7-7 7 7"/>
         </svg>
+      </button>
+    </div>
+    <div class="attach-menu" id="attach-menu" hidden>
+      <button class="attach-menu-item" type="button" data-composer-tool="files">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="attach-menu-copy"><strong>Добавить файлы и изображения</strong><small>Загрузить с устройства</small></span>
+      </button>
+      <button class="attach-menu-item" type="button" disabled>
+        <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/></svg><span class="attach-menu-copy"><strong>Добавить из библиотеки</strong><small>Недоступно в демо-версии</small></span>
+      </button>
+      <button class="attach-menu-item" type="button" data-composer-tool="image">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span class="attach-menu-copy"><strong>Создать изображение</strong><small>Подготовить запрос на генерацию изображения</small></span>
+      </button>
+      <button class="attach-menu-item" type="button" disabled>
+        <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 9h16"/></svg><span class="attach-menu-copy"><strong>Добавить вкладки браузера</strong><small>Недоступно в этой версии</small></span>
+      </button>
+      <button class="attach-menu-item" type="button" disabled>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg><span class="attach-menu-copy"><strong>Поиск в сети</strong><small>Инструмент пока не подключён</small></span>
+      </button>
+      <button class="attach-menu-item" type="button" disabled>
+        <svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 3 8-9M15 5h6v6"/></svg><span class="attach-menu-copy"><strong>Глубокое исследование</strong><small>Инструмент пока не подключён</small></span>
       </button>
     </div>
     <div class="disclaimer">ChatGPT может допускать ошибки. Проверяйте важную информацию.</div>
@@ -364,7 +598,7 @@ textarea::placeholder{color:#a0a0a0}
 <div class="profile-modal-backdrop" id="profile-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
   <div class="profile-modal">
     <h2 id="profile-modal-title">Информация об аккаунте</h2>
-    <p>В этой версии используется локальный профиль. Имя хранится в браузере и применяется для связи с чатом. Отдельной регистрации и пароля пока нет.</p>
+    <p id="profile-modal-description">В этой версии используется локальный профиль. Имя хранится в браузере и применяется для связи с чатом. Отдельной регистрации и пароля пока нет.</p>
     <div class="profile-modal-user" id="profile-modal-user">Пользователь</div>
     <div class="profile-modal-actions"><button class="primary" id="close-profile-modal">Закрыть</button></div>
   </div>
