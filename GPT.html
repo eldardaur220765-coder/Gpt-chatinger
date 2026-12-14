@@ -434,8 +434,19 @@ textarea::placeholder{color:#a0a0a0}
 @media(max-width:760px){
   .desktop-sidebar-extra{display:none!important}
   .header-share-btn,.composer-tool,.voice-input-btn,.voice-mode-btn,.attach-menu{display:none!important}
-  .chat-context-menu{display:none!important}
-  .history-row .history-more{display:none}
+  .chat-context-menu{display:block}
+  .chat-context-menu[hidden]{display:none!important}
+  .history-row .history-more{
+    display:flex!important;
+    width:40px;height:40px;flex:0 0 40px;
+    opacity:1!important;
+    align-items:center;justify-content:center;
+    border-radius:10px;
+    color:#aaa;
+    touch-action:manipulation;
+  }
+  .history-row .history-more:active{background:#303030;color:#fff}
+  .history-row .history-more svg{width:20px;height:20px}
 }
 
 
