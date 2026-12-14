@@ -433,7 +433,7 @@ textarea::placeholder{color:#a0a0a0}
 }
 @media(max-width:760px){
   .desktop-sidebar-extra{display:none!important}
-  .header-plan,.header-share-btn,.composer-tool,.voice-input-btn,.voice-mode-btn,.attach-menu{display:none!important}
+  .header-share-btn,.composer-tool,.voice-input-btn,.voice-mode-btn,.attach-menu{display:none!important}
   .chat-context-menu{display:none!important}
   .history-row .history-more{display:none}
 }
@@ -500,6 +500,28 @@ textarea::placeholder{color:#a0a0a0}
   #sidebar-search-toggle,.desktop-collapse-button{display:none!important}
   #close-sidebar{display:flex}
   .brand-mark{display:flex}
+}
+
+
+/* Mobile top bar matching the supplied closed-sidebar reference */
+.mobile-incognito-btn{display:none}
+@media(max-width:760px){
+  header{position:relative;display:block;height:128px;min-height:128px;padding:0 12px;box-sizing:border-box;border-top:4px solid #444;background:#000}
+  .header-left{position:absolute;left:12px;top:58%;transform:translateY(-50%);width:auto;flex:0 0 auto;z-index:2}
+  #menu-btn{display:flex;width:48px;height:48px;padding:0;border-radius:10px;color:#c8c8c8}
+  #menu-btn svg{width:46px;height:46px;stroke:#c8c8c8;stroke-width:2}
+  .header-right{display:contents}
+  .header-plan{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);display:flex!important;align-items:center;justify-content:center;gap:clamp(7px,1.3vw,14px);padding:7px 4px;border:0;border-radius:9px;background:transparent;color:#70aaff;font-family:Arial,sans-serif;font-size:clamp(17px,3.7vw,38px);line-height:1.15;font-weight:700;white-space:nowrap;cursor:pointer}
+  .header-plan svg{width:clamp(25px,4.7vw,49px);height:clamp(25px,4.7vw,49px);flex:0 0 auto;fill:#70aaff}
+  .mobile-incognito-btn{position:absolute;right:14px;top:58%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border:0;border-radius:10px;background:transparent;color:#eee;cursor:pointer}
+  .mobile-incognito-btn svg{width:46px;height:46px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+  .mobile-incognito-btn:active,#menu-btn:active{background:#1b1b1b}
+}
+@media(max-width:380px){
+  .header-plan{font-size:17px;gap:6px}
+  .header-plan svg{width:25px;height:25px}
+  .header-left{left:8px}
+  .mobile-incognito-btn{right:8px}
 }
 
 </style>
@@ -632,7 +654,7 @@ textarea::placeholder{color:#a0a0a0}
   <header>
   <div class="header-left">
     <button class="header-btn" id="menu-btn" aria-label="Открыть боковую панель">
-      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="6" width="40" height="36" rx="9"/><path d="M15 7v34"/></svg>
     </button>
     <div class="model-selector"><span id="current-chat-title">ChatGPT</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
   </div>
@@ -646,6 +668,15 @@ textarea::placeholder{color:#a0a0a0}
     </button>
     <button class="header-btn" id="header-new-chat-btn" title="Новый чат" aria-label="Новый чат">
       <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+    </button>
+    <button class="mobile-incognito-btn" id="mobile-incognito-btn" type="button" title="Режим инкогнито" aria-label="Режим инкогнито">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M9 17c2-7 7-11 15-11s13 4 15 11"/>
+        <path d="M5 20h38l-4 6H9z"/>
+        <path d="M8 32c0-5 4-8 9-8s9 3 9 8-4 8-9 8-9-3-9-8Z"/>
+        <path d="M22 30h4m-1-2c2-3 5-4 9-4 4 0 7 3 7 8 0 4-3 7-7 7s-7-3-7-7"/>
+        <path d="M8 30 3 28m37 0 5-2"/>
+      </svg>
     </button>
   </div>
 </header>
@@ -1244,6 +1275,9 @@ document.querySelectorAll('[data-sidebar-action]').forEach(button => {
         'Этот раздел пока не подключён в демонстрационной версии.';
     }
   });
+});
+document.getElementById('mobile-incognito-btn').addEventListener('click', () => {
+  fileStatus.textContent = 'Режим инкогнито пока не подключён в демонстрационной версии.';
 });
 document.getElementById('header-plan-btn').addEventListener('click', () => {
   openAccountModal('settings');
