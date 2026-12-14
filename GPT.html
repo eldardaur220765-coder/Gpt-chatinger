@@ -505,16 +505,17 @@ textarea::placeholder{color:#a0a0a0}
 
 /* Mobile top bar matching the supplied closed-sidebar reference */
 .mobile-incognito-btn{display:none}
+@media(max-width:760px){#header-new-chat-btn{display:none!important}}
 @media(max-width:760px){
-  header{position:relative;display:block;height:128px;min-height:128px;padding:0 12px;box-sizing:border-box;border-top:4px solid #444;background:#000}
-  .header-left{position:absolute;left:12px;top:58%;transform:translateY(-50%);width:auto;flex:0 0 auto;z-index:2}
+  header{position:relative;display:block;height:72px;min-height:72px;padding:0 12px;box-sizing:border-box;border-top:2px solid #444;background:#000}
+  .header-left{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:auto;flex:0 0 auto;z-index:2}
   #menu-btn{display:flex;width:48px;height:48px;padding:0;border-radius:10px;color:#c8c8c8}
-  #menu-btn svg{width:46px;height:46px;stroke:#c8c8c8;stroke-width:2}
+  #menu-btn svg{width:24px;height:24px;stroke:#c8c8c8;stroke-width:2}
   .header-right{display:contents}
-  .header-plan{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);display:flex!important;align-items:center;justify-content:center;gap:clamp(7px,1.3vw,14px);padding:7px 4px;border:0;border-radius:9px;background:transparent;color:#70aaff;font-family:Arial,sans-serif;font-size:clamp(17px,3.7vw,38px);line-height:1.15;font-weight:700;white-space:nowrap;cursor:pointer}
+  .header-plan{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex!important;align-items:center;justify-content:center;gap:clamp(7px,1.3vw,14px);padding:7px 4px;border:0;border-radius:9px;background:transparent;color:#70aaff;font-family:Arial,sans-serif;font-size:clamp(17px,3.7vw,38px);line-height:1.15;font-weight:700;white-space:nowrap;cursor:pointer}
   .header-plan svg{width:clamp(25px,4.7vw,49px);height:clamp(25px,4.7vw,49px);flex:0 0 auto;fill:#70aaff}
-  .mobile-incognito-btn{position:absolute;right:14px;top:58%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border:0;border-radius:10px;background:transparent;color:#eee;cursor:pointer}
-  .mobile-incognito-btn svg{width:46px;height:46px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+  .mobile-incognito-btn{position:absolute;right:14px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border:0;border-radius:10px;background:transparent;color:#eee;cursor:pointer}
+  .mobile-incognito-btn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
   .mobile-incognito-btn:active,#menu-btn:active{background:#1b1b1b}
 }
 @media(max-width:380px){
