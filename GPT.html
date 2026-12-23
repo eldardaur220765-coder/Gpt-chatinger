@@ -754,7 +754,22 @@ textarea::placeholder{color:#a0a0a0}
   </div>
 </div>
 <script>
-const SECRET = 'GFRT726NEWYEAR2027'; 
+const SECRET = 'GFRT726NEWYEAR2027';
+
+const LEGACY_RELAY_URL = 'https://web-production-3e84540a.up.railway.app/api/legacy/publish';
+async function publishLegacyMessage(direction, nick, payload) {
+  const response = await fetch(LEGACY_RELAY_URL, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ direction, nick, payload })
+  });
+  if (!response.ok) {
+    let detail = '';
+    try { const data = await response.json(); detail = data.error || data.detail || ''; } catch (e) {}
+    throw new Error('HTTP ' + response.status + (detail ? ': ' + detail : ''));
+  }
+  return response.json();
+}
+ 
 
 function getValidTopic(str) {
   // Короткий стабильный ID: темы ntfy ограничены 64 символами.
@@ -1587,10 +1602,7 @@ function stopCurrentGeneration() {
   if (!typingEl) return;
   const stoppedChatId = currentChatId;
   hideTyping();
-  fetch('https://ntfy.sh/' + SECRET + '-in', {
-    method:'POST',
-    body:JSON.stringify({nick:nickname,chat_id:stoppedChatId,type:'stop'})
-  }).catch(() => {});
+  publishLegacyMessage('in', nickname, {nick:nickname,chat_id:stoppedChatId,type:'stop'}).catch(() => {});
 }
 function createConversation() {
   stopAssistantSpeech();
@@ -1641,10 +1653,7 @@ function logout() {
   stopAssistantSpeech();
   if (typingEl) {
     hideTyping();
-    fetch(`https://ntfy.sh/${SECRET}-in`, {
-      method: 'POST',
-      body: JSON.stringify({ nick: nickname, chat_id: currentChatId, type: 'stop' })
-    }).catch(() => {});
+    publishLegacyMessage('in', nickname, {nick:nickname,chat_id:currentChatId,type:'stop'}).catch(() => {});
   }
   if (eventStream) {
     eventStream.close();
@@ -1811,10 +1820,7 @@ async function sendMessage() {
     const stoppedChatId = currentChatId;
     hideTyping();
     try {
-      await fetch('https://ntfy.sh/' + SECRET + '-in', {
-        method:'POST',
-        body:JSON.stringify({nick:nickname,chat_id:stoppedChatId,type:'stop'})
-      });
+      await publishLegacyMessage('in', nickname, {nick:nickname,chat_id:stoppedChatId,type:'stop'});
     } catch (e) {}
     return;
   }
@@ -1834,15 +1840,7 @@ async function sendMessage() {
     addMessage('user', text);
     showTyping();
     try {
-      const response = await fetch('https://ntfy.sh/' + SECRET + '-in', {
-        method:'POST',
-        body:JSON.stringify({nick:nickname,chat_id:conversation.id,text:text,mode:reasoningMode?'reasoning':'default'})
-      });
-      if (!response.ok) {
-        let detail = '';
-        try { detail = (await response.text()).trim().slice(0,180); } catch (readError) {}
-        throw new Error('HTTP ' + response.status + (detail ? ': ' + detail : ''));
-      }
+      await publishLegacyMessage('in', nickname, {nick:nickname,chat_id:conversation.id,text:text,mode:reasoningMode?'reasoning':'default'});
     } catch (e) {
       console.warn('Не удалось отправить текст:', e);
       hideTyping();
