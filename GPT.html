@@ -1838,10 +1838,20 @@ async function sendMessage() {
         method:'POST',
         body:JSON.stringify({nick:nickname,chat_id:conversation.id,text:text,mode:reasoningMode?'reasoning':'default'})
       });
-      if (!response.ok) throw new Error('HTTP ' + response.status);
+      if (!response.ok) {
+        let detail = '';
+        try { detail = (await response.text()).trim().slice(0,180); } catch (readError) {}
+        throw new Error('HTTP ' + response.status + (detail ? ': ' + detail : ''));
+      }
     } catch (e) {
       console.warn('Не удалось отправить текст:', e);
-      fileStatus.textContent = 'Не удалось отправить текстовое сообщение.';
+      hideTyping();
+      if (!inputEl.value.trim()) {
+        inputEl.value = text;
+        inputEl.dispatchEvent(new Event('input'));
+      }
+      const reason = e && e.message ? e.message : 'неизвестная ошибка сети';
+      fileStatus.textContent = 'Не удалось отправить сообщение (' + reason + '). Текст восстановлен — попробуйте ещё раз.';
     }
   }
 
