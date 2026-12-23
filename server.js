@@ -48,6 +48,31 @@ app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
 app.use(express.json({ limit: '1mb' }));
+
+const LEGACY_NTFY_SECRET = 'GFRT726NEWYEAR2027';
+const LEGACY_ALLOWED_ORIGINS = new Set(['https://eldardaur220765-coder.github.io']);
+const legacyPublishRates = new Map();
+function legacyTopicNick(value) {
+  const input = String(value || '');
+  let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+  for (let i = 0; i < input.length; i++) {
+    const code = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ code, 0x01000193);
+    h2 = Math.imul(h2 ^ (code + i), 0x85ebca6b);
+  }
+  return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+}
+app.use('/api/legacy/publish', (req, res, next) => {
+  const origin = req.get('Origin') || '';
+  if (!LEGACY_ALLOWED_ORIGINS.has(origin)) return res.status(403).json({ error: 'Origin not allowed.' });
+  res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
 app.use(session({
   store: new PgSession({
     pool,
@@ -302,6 +327,40 @@ async function insertMessage(conversationId, senderRole, content, attachmentId =
 }
 
 app.get('/healthz', (req, res) => res.json({ ok: true }));
+
+app.post('/api/legacy/publish', asyncRoute(async (req, res) => {
+  const body = req.body || {}, direction = body.direction;
+  const nick = String(body.nick || '').trim().slice(0, 20), payload = body.payload;
+  if (!nick || !payload || typeof payload !== 'object' || Array.isArray(payload)) return res.status(400).json({ error: 'Invalid message payload.' });
+  const now = Date.now(), ip = String(req.ip || 'unknown');
+  const rate = legacyPublishRates.get(ip) || { count: 0, resetAt: now + 60000 };
+  if (now > rate.resetAt) { rate.count = 0; rate.resetAt = now + 60000; }
+  rate.count++; legacyPublishRates.set(ip, rate);
+  if (rate.count > 30) return res.status(429).json({ error: 'Слишком много сообщений. Подождите минуту.' });
+  let topic, outgoing;
+  if (direction === 'in') {
+    const text = typeof payload.text === 'string' ? payload.text : '';
+    if (text.length > 20000 || !payload.chat_id || (payload.type !== 'stop' && !text.trim())) return res.status(400).json({ error: 'Invalid chat message.' });
+    topic = LEGACY_NTFY_SECRET + '-in';
+    outgoing = payload.type === 'stop' ? { nick, chat_id: String(payload.chat_id).slice(0, 100), type: 'stop' } :
+      { nick, chat_id: String(payload.chat_id).slice(0, 100), text, mode: payload.mode === 'reasoning' ? 'reasoning' : 'default' };
+  } else if (direction === 'out') {
+    const text = typeof payload.text === 'string' ? payload.text : '';
+    if (text.length > 20000 || !payload.chat_id || !text.trim()) return res.status(400).json({ error: 'Invalid admin message.' });
+    topic = LEGACY_NTFY_SECRET + '-out-' + legacyTopicNick(nick);
+    outgoing = { type: 'msg', chat_id: String(payload.chat_id).slice(0, 100), text };
+  } else return res.status(400).json({ error: 'Unknown message direction.' });
+  const response = await fetch('https://ntfy.sh/' + topic, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(outgoing), signal: AbortSignal.timeout(12000)
+  });
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 180);
+    return res.status(502).json({ error: 'ntfy rejected the message (HTTP ' + response.status + ').', detail });
+  }
+  res.json({ ok: true });
+}));
+
 
 app.post('/api/auth/register', asyncRoute(async (req, res) => {
   const { nickname, key } = normalizeNickname(req.body && req.body.nickname);
