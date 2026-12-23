@@ -501,18 +501,46 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
+
+/* Secure administrator sign-in */
+.admin-auth-screen{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:22px;background:#090e13}
+.admin-auth-screen[hidden]{display:none}
+.admin-auth-card{width:min(100%,390px);display:flex;flex-direction:column;gap:12px;padding:30px 25px;border:1px solid rgba(160,190,205,.16);border-radius:22px;background:#121d25;box-shadow:0 24px 80px rgba(0,0,0,.45);font-family:Cambria,Georgia,"Times New Roman",serif}
+.admin-auth-mark{width:48px;height:48px;display:grid;place-items:center;border:1px solid rgba(69,214,173,.25);border-radius:15px;background:rgba(69,214,173,.1);color:#8be4c8;font-size:25px;font-weight:700}
+.admin-auth-card h1{margin:5px 0 0;color:#eef6f8;font-size:25px;font-weight:600}
+.admin-auth-card p{margin:0 0 7px;color:#91a2ad;font-size:15px}
+.admin-auth-card input{width:100%;min-height:47px;padding:11px 13px;border:1px solid rgba(160,190,205,.17);border-radius:12px;background:#0a1218;color:#eef6f8;font:16px Cambria,Georgia,"Times New Roman",serif;outline:none}
+.admin-auth-card input:focus{border-color:rgba(69,214,173,.65);box-shadow:0 0 0 3px rgba(69,214,173,.1)}
+#admin-auth-error{min-height:18px;color:#ff9797;font-size:13px}
+.admin-auth-card button{min-height:46px;border:0;border-radius:12px;background:linear-gradient(145deg,#62e5bc,#35c99e);color:#06261d;font:600 16px Cambria,Georgia,"Times New Roman",serif;cursor:pointer}
+.admin-auth-card button:disabled{opacity:.65}
+.admin-logout-btn{margin:0 15px 11px;padding:9px 12px;border:1px solid rgba(160,190,205,.13);border-radius:10px;background:#17242d;color:#c7d4da;font:14px Cambria,Georgia,"Times New Roman",serif;cursor:pointer}
+.admin-logout-btn:hover{background:#20323a;color:#fff}
+@media(max-width:768px){.admin-logout-btn{margin:0 13px 10px}}
+
 </style>
 
 </head>
 <body>
 
-
+<div id="admin-auth-screen" class="admin-auth-screen">
+  <form id="admin-auth-form" class="admin-auth-card">
+    <div class="admin-auth-mark">G</div>
+    <h1>Вход в админку</h1>
+    <p>Введите ник администратора и пароль.</p>
+    <input id="admin-auth-nick" type="text" placeholder="Ник" maxlength="20" autocomplete="username" required>
+    <input id="admin-auth-password" type="password" placeholder="Пароль" autocomplete="current-password" required>
+    <div id="admin-auth-error" role="alert"></div>
+    <button type="submit" id="admin-auth-submit">Войти</button>
+  </form>
+</div>
 
 <div class="sidebar">
   <div class="sidebar-header">
     <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>
     Диалоги
   </div>
+  <button type="button" class="admin-logout-btn" id="admin-logout-btn">Выйти</button>
   <div class="admin-search"><input id="admin-search" type="search" placeholder="Поиск пользователя или чата"></div>
   <div class="user-list" id="user-list"></div>
 </div>
@@ -547,10 +575,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{
 </div>
 
 <script>
-const SECRET = 'GFRT726NEWYEAR2027';
-const LEGACY_CHAT_ID = 'legacy';
-const STORAGE_KEY = 'gpt_chatinger_admin_sessions_v2';
-const SEEN_KEY = 'gpt_chatinger_admin_seen_events_v2';
 function getValidTopic(str) {
   // Короткий стабильный ID: темы ntfy ограничены 64 символами.
   const value = String(str || '');
@@ -595,18 +619,16 @@ function readChatFileMeta(title) {
 function normalizeChatAttachment(raw, fallbackName) {
   if (!raw || typeof raw.url !== 'string') return null;
   try {
-    const url = new URL(raw.url, 'https://ntfy.sh');
-    if (url.protocol !== 'https:' || url.hostname !== 'ntfy.sh' || !url.pathname.startsWith('/file/')) return null;
+    const url = new URL(raw.url, location.origin);
+    if (url.origin !== location.origin || !url.pathname.startsWith('/api/files/')) return null;
     return {
+      id: String(raw.id || url.pathname.split('/').pop()),
       name: String(fallbackName || raw.name || 'Файл').slice(0, 180),
-      url: url.href,
+      url: url.pathname,
       type: String(raw.type || '').slice(0, 120),
-      size: Math.max(0, Number(raw.size) || 0),
-      expires: Math.max(0, Number(raw.expires) || 0)
+      size: Math.max(0, Number(raw.size) || 0)
     };
-  } catch (e) {
-    return null;
-  }
+  } catch (e) { return null; }
 }
 function formatChatFileSize(bytes) {
   const size = Math.max(0, Number(bytes) || 0);
@@ -668,52 +690,17 @@ function renderChatAttachment(parent, rawAttachment) {
   card.appendChild(details);
   parent.appendChild(card);
 }
-async function uploadChatAttachment(topic, file, meta) {
-  if (!file || file.size > CHAT_FILE_MAX_BYTES) {
-    throw new Error('Файл превышает лимит 15 МБ.');
-  }
-  const extensionMatch = String(file.name || '').match(/\.([a-z0-9]{1,10})$/i);
-  const extension = extensionMatch ? extensionMatch[1].toLowerCase() : 'bin';
-  const uploadName = 'chat-upload-' + Date.now() + '.' + extension;
-  const safeMeta = Object.assign({}, meta, {
-    version: 1,
-    filename: String(meta.filename || file.name || 'Файл').slice(0, 60)
+async function uploadAdminChatAttachment(chatId, file) {
+  if (!file || file.size > CHAT_FILE_MAX_BYTES) throw new Error('Файл превышает лимит 15 МБ.');
+  const form = new FormData();
+  form.append('file', file, file.name || 'Файл');
+  const response = await fetch('/api/admin/chats/' + encodeURIComponent(chatId) + '/attachments', {
+    method: 'POST', body: form, credentials: 'same-origin'
   });
-  const response = await fetch('https://ntfy.sh/' + topic, {
-    method: 'PUT',
-    body: file,
-    headers: {
-      'Filename': uploadName,
-      'Title': makeChatFileTitle(safeMeta),
-      'Content-Type': file.type || 'application/octet-stream'
-    }
-  });
-
-  const responseText = await response.text();
-  let result = {};
-  try { result = responseText ? JSON.parse(responseText) : {}; } catch (e) {}
-  if (!response.ok) {
-    throw new Error('Сервер отклонил файл (HTTP ' + response.status + '). Проверьте лимит 15 МБ.');
-  }
-
-  const returnedAttachment = result.attachment || {};
-  let fileUrl = returnedAttachment.url || result.url || response.headers.get('Location') || '';
-  if (fileUrl) {
-    try { fileUrl = new URL(fileUrl, 'https://ntfy.sh').href; } catch (e) { fileUrl = ''; }
-  }
-  if (!fileUrl && result.id) {
-    fileUrl = 'https://ntfy.sh/file/' + encodeURIComponent(result.id) + '.' + extension;
-  }
-  const attachment = normalizeChatAttachment({
-    name: safeMeta.filename,
-    url: fileUrl,
-    type: returnedAttachment.type || file.type || 'application/octet-stream',
-    size: returnedAttachment.size || file.size,
-    expires: returnedAttachment.expires || (Math.floor(Date.now() / 1000) + 10800)
-  }, safeMeta.filename);
-  if (!attachment) {
-    throw new Error('Файл отправлен, но сервер не вернул ссылку на вложение. Попробуйте ещё раз.');
-  }
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || ('HTTP ' + response.status));
+  const attachment = normalizeChatAttachment(result.attachment, file.name);
+  if (!attachment) throw new Error('Сервер не вернул данные вложения.');
   return attachment;
 }
 const LOGO_SVG = '<svg class="logo" viewBox="0 0 24 24"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729z"/></svg>';
