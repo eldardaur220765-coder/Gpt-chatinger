@@ -1226,13 +1226,13 @@ document.getElementById('chat-context-menu').addEventListener('click', async e =
   if (!conversation) return;
   if (action === 'pin') {
     conversation.pinned = !conversation.pinned;
-    saveConversations();
+    saveConversations(targetChatId);
     renderChatList();
   } else if (action === 'rename') {
     const nextTitle = window.prompt('Новое название чата:', conversation.title || '');
     if (nextTitle && nextTitle.trim()) {
       conversation.title = nextTitle.trim().slice(0, 80);
-      saveConversations();
+      saveConversations(targetChatId);
       renderChatList();
       renderCurrentChatTitle();
     }
@@ -1240,12 +1240,12 @@ document.getElementById('chat-context-menu').addEventListener('click', async e =
     await shareConversation(conversation);
   } else if (action === 'lock') {
     conversation.locked = !conversation.locked;
-    saveConversations();
+    saveConversations(targetChatId);
     if (conversation.id === currentChatId) renderConversation();
     else renderChatList();
   } else if (action === 'archive') {
     conversation.archived = !conversation.archived;
-    saveConversations();
+    saveConversations(targetChatId);
     if (conversation.id === currentChatId && conversation.archived) {
       createConversation();
     } else {
@@ -1253,6 +1253,8 @@ document.getElementById('chat-context-menu').addEventListener('click', async e =
     }
   } else if (action === 'delete') {
     if (!window.confirm('Удалить чат «' + (conversation.title || 'Новый чат') + '»? Это действие нельзя отменить.')) return;
+    try { await apiRequest('/api/chats/' + encodeURIComponent(targetChatId), {method:'DELETE'}); }
+    catch (error) { fileStatus.textContent = 'Не удалось удалить чат: ' + error.message; return; }
     conversations = conversations.filter(item => item.id !== targetChatId);
     if (!conversations.length) {
       currentChatId = null;
@@ -1457,40 +1459,21 @@ function conversationsStorageKey() {
 function activeChatStorageKey() {
   return 'chatgpt_active_chat_v2_' + encodeURIComponent(nickname || 'guest');
 }
-function loadConversations() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(conversationsStorageKey()) || '[]');
-    if (!Array.isArray(saved)) return [];
-    return saved.filter(c => c && typeof c.id === 'string' && Array.isArray(c.messages))
-      .map(c => ({
-        id:c.id,
-        title:typeof c.title === 'string' ? c.title : 'Новый чат',
-        messages:c.messages.filter(m => m && (m.role === 'user' || m.role === 'ai') && (typeof m.text === 'string' || m.attachment))
-          .map(m => ({
-            role:m.role,
-            text:typeof m.text === 'string' ? m.text : '',
-            attachment:normalizeChatAttachment(m.attachment, m.attachment && m.attachment.name),
-            createdAt:Number(m.createdAt) || Date.now()
-          })).filter(m => m.text || m.attachment),
-        updatedAt:Number(c.updatedAt) || Date.now(),
-        unread:Number(c.unread) || 0,
-        pinned:Boolean(c.pinned),
-        archived:Boolean(c.archived),
-        locked:Boolean(c.locked)
-      })).sort((x,y) => Number(y.pinned) - Number(x.pinned) || y.updatedAt - x.updatedAt);
-  } catch (e) {
-    console.warn('Не удалось прочитать локальную историю чатов:', e);
-    return [];
-  }
-}
-function saveConversations() {
-  if (!nickname) return;
-  try {
-    localStorage.setItem(conversationsStorageKey(), JSON.stringify(conversations));
-    if (currentChatId) localStorage.setItem(activeChatStorageKey(), currentChatId);
-  } catch (e) {
-    console.warn('Не удалось сохранить историю чатов:', e);
-  }
+function loadConversations() { return conversations; }
+function saveConversations(targetId = currentChatId) {
+  if (!nickname || !targetId) return;
+  const chat = conversations.find(item => item.id === targetId);
+  if (!chat) return;
+  apiRequest('/api/chats/' + encodeURIComponent(chat.id), {
+    method: 'PATCH',
+    body: JSON.stringify({
+      title: chat.title,
+      pinned: Boolean(chat.pinned),
+      archived: Boolean(chat.archived),
+      locked: Boolean(chat.locked)
+    })
+  }).catch(error => console.warn('Не удалось сохранить настройки диалога:', error));
+  try { localStorage.setItem(activeChatStorageKey(), currentChatId || ''); } catch (e) {}
 }
 function getCurrentConversation() {
   return conversations.find(c => c.id === currentChatId) || null;
@@ -1593,23 +1576,22 @@ function renderConversation() {
   renderChatList();
 }
 function stopCurrentGeneration() {
-  if (!typingEl) return;
-  const stoppedChatId = currentChatId;
-  hideTyping();
-  fetch('https://ntfy.sh/' + SECRET + '-in', {
-    method:'POST',
-    body:JSON.stringify({nick:nickname,chat_id:stoppedChatId,type:'stop'})
-  }).catch(() => {});
+  if (typingEl) hideTyping();
 }
-function createConversation() {
+async function createConversation() {
   stopAssistantSpeech();
   stopCurrentGeneration();
-  const conversation = {id:makeChatId(),title:'Новый чат',messages:[],updatedAt:Date.now(),unread:0};
-  conversations.unshift(conversation);
-  currentChatId = conversation.id;
-  saveConversations();
-  renderConversation();
-  if (window.matchMedia('(max-width: 760px)').matches) closeSidebarPanel();
+  try {
+    const result = await apiRequest('/api/chats', { method: 'POST', body: '{}' });
+    const conversation = result.chat;
+    conversations.unshift(conversation);
+    currentChatId = conversation.id;
+    saveConversations(conversation.id);
+    renderConversation();
+    if (window.matchMedia('(max-width: 760px)').matches) closeSidebarPanel();
+  } catch (error) {
+    fileStatus.textContent = 'Не удалось создать чат: ' + error.message;
+  }
 }
 function selectConversation(chatId) {
   if (!chatId || chatId === currentChatId) {
@@ -1646,21 +1628,14 @@ function updateAccountUI() {
   document.getElementById('account-menu-name').textContent = name;
   document.getElementById('account-menu-avatar').textContent = initial;
 }
-function logout() {
+async function logout() {
   stopAssistantSpeech();
-  if (typingEl) {
-    hideTyping();
-    fetch(`https://ntfy.sh/${SECRET}-in`, {
-      method: 'POST',
-      body: JSON.stringify({ nick: nickname, chat_id: currentChatId, type: 'stop' })
-    }).catch(() => {});
-  }
-  if (eventStream) {
-    eventStream.close();
-    eventStream = null;
-  }
-  localStorage.removeItem('chatgpt_nickname');
+  if (eventStream) { eventStream.close(); eventStream = null; }
+  try { await apiRequest('/api/auth/logout', { method: 'POST', body: '{}' }); } catch (e) {}
   nickname = null;
+  currentUser = null;
+  conversations = [];
+  currentChatId = null;
   chatInner.innerHTML = '';
   inputEl.value = '';
   inputEl.style.height = 'auto';
@@ -1670,43 +1645,62 @@ function logout() {
   profileModalBackdrop.classList.remove('show');
   accountButton.setAttribute('aria-expanded', 'false');
   nickInput.value = '';
+  document.getElementById('password-input').value = '';
   loginScreen.classList.remove('hidden');
 }
-
-// --- Авторизация ---
-if (nickname) {
-  loginScreen.classList.add('hidden');
-  updateAccountUI();
-  initChat();
-}
-
-function submitNickname() {
-  const val = nickInput.value.trim();
-  if (!val) {
-    nickInput.focus();
-    nickInput.setCustomValidity('Введите имя, чтобы продолжить.');
-    nickInput.reportValidity();
+async function submitAuth(event) {
+  if (event) event.preventDefault();
+  const nicknameValue = nickInput.value.trim();
+  const password = document.getElementById('password-input').value;
+  const errorEl = document.getElementById('auth-error');
+  errorEl.textContent = '';
+  if (!nicknameValue || !password) {
+    errorEl.textContent = 'Введите ник и пароль.';
     return;
   }
-  nickInput.setCustomValidity('');
-  nickname = val.slice(0, 20);
-  try { localStorage.setItem('chatgpt_nickname', nickname); }
-  catch (e) { console.warn('Не удалось сохранить имя:', e); }
-
-  // Не блокируем вход, если сервис сообщений временно недоступен.
-  loginScreen.classList.add('hidden');
-  updateAccountUI();
-  try { initChat(); }
-  catch (e) {
-    console.error('Ошибка запуска чата:', e);
-    alert('Чат открыт, но подключение не удалось. Обновите страницу и попробуйте снова.');
+  const loginButton = document.getElementById('login-btn');
+  loginButton.disabled = true;
+  try {
+    const result = await apiRequest(authMode === 'register' ? '/api/auth/register' : '/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ nickname: nicknameValue, password })
+    });
+    currentUser = result.user;
+    nickname = currentUser.nickname;
+    document.getElementById('password-input').value = '';
+    loginScreen.classList.add('hidden');
+    updateAccountUI();
+    await initChat();
+  } catch (error) {
+    errorEl.textContent = error.message || 'Не удалось выполнить вход.';
+  } finally {
+    loginButton.disabled = false;
   }
 }
-loginBtn.addEventListener('click', submitNickname);
-nickInput.addEventListener('input', () => nickInput.setCustomValidity(''));
-nickInput.addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); submitNickname(); }
-});
+async function initializeAuth() {
+  try {
+    const result = await apiRequest('/api/auth/me');
+    if (result.user) {
+      currentUser = result.user;
+      nickname = currentUser.nickname;
+      loginScreen.classList.add('hidden');
+      updateAccountUI();
+      await initChat();
+    } else {
+      loginScreen.classList.remove('hidden');
+      setAuthMode('login');
+    }
+  } catch (error) {
+    loginScreen.classList.remove('hidden');
+    document.getElementById('auth-error').textContent = 'Сервер временно недоступен. Обновите страницу.';
+  }
+}
+document.getElementById('auth-login-tab').addEventListener('click', () => setAuthMode('login'));
+document.getElementById('auth-register-tab').addEventListener('click', () => setAuthMode('register'));
+document.getElementById('auth-form').addEventListener('submit', submitAuth);
+nickInput.addEventListener('input', () => document.getElementById('auth-error').textContent = '');
+document.getElementById('password-input').addEventListener('input', () => document.getElementById('auth-error').textContent = '');
+initializeAuth();
 
 function renderWelcome() {
   chatInner.innerHTML = `
@@ -1816,18 +1810,7 @@ async function sendMessage() {
     fileStatus.textContent = 'Этот чат заблокирован. Разблокируйте его через меню чата.';
     return;
   }
-  if (typingEl) {
-    const stoppedChatId = currentChatId;
-    hideTyping();
-    try {
-      await fetch('https://ntfy.sh/' + SECRET + '-in', {
-        method:'POST',
-        body:JSON.stringify({nick:nickname,chat_id:stoppedChatId,type:'stop'})
-      });
-    } catch (e) {}
-    return;
-  }
-
+  if (typingEl) { hideTyping(); return; }
   const text = inputEl.value.trim();
   const files = pendingFiles.slice();
   if ((!text && !files.length) || !conversation) return;
@@ -1840,27 +1823,21 @@ async function sendMessage() {
   updateDesktopComposer();
 
   if (text) {
-    addMessage('user', text);
-    showTyping();
     try {
-      const response = await fetch('https://ntfy.sh/' + SECRET + '-in', {
-        method:'POST',
-        body:JSON.stringify({nick:nickname,chat_id:conversation.id,text:text,mode:reasoningMode?'reasoning':'default'})
+      const result = await apiRequest('/api/chats/' + encodeURIComponent(conversation.id) + '/messages', {
+        method: 'POST',
+        body: JSON.stringify({ text, mode: reasoningMode ? 'reasoning' : 'default' })
       });
-      if (!response.ok) {
-        let detail = '';
-        try { detail = (await response.text()).trim().slice(0,180); } catch (readError) {}
-        throw new Error('HTTP ' + response.status + (detail ? ': ' + detail : ''));
-      }
-    } catch (e) {
-      console.warn('Не удалось отправить текст:', e);
-      hideTyping();
-      if (!inputEl.value.trim()) {
-        inputEl.value = text;
-        inputEl.dispatchEvent(new Event('input'));
-      }
-      const reason = e && e.message ? e.message : 'неизвестная ошибка сети';
-      fileStatus.textContent = 'Не удалось отправить сообщение (' + reason + '). Текст восстановлен — попробуйте ещё раз.';
+      addMessage('user', text);
+      if (result.title) conversation.title = result.title;
+      conversation.updatedAt = Date.now();
+      renderChatList();
+      renderCurrentChatTitle();
+    } catch (error) {
+      console.warn('Не удалось отправить текст:', error);
+      inputEl.value = text;
+      inputEl.dispatchEvent(new Event('input'));
+      fileStatus.textContent = 'Не удалось отправить сообщение: ' + error.message;
     }
   }
 
@@ -1868,91 +1845,76 @@ async function sendMessage() {
     const file = files[i];
     fileStatus.textContent = 'Отправка файла ' + (i + 1) + ' из ' + files.length + ': ' + file.name;
     try {
-      const attachment = await uploadChatAttachment(SECRET + '-in', file, {
-        sender:'client',
-        nick:nickname,
-        chat_id:conversation.id,
-        filename:file.name,
-        caption:''
-      });
+      const attachment = await uploadChatAttachment(conversation.id, file);
       addMessage('user', '', attachment);
-    } catch (e) {
-      console.error('Ошибка отправки файла:', e);
-      fileStatus.textContent = 'Не удалось отправить «' + file.name + '»: ' + e.message;
+    } catch (error) {
+      console.error('Ошибка отправки файла:', error);
+      fileStatus.textContent = 'Не удалось отправить «' + file.name + '»: ' + error.message;
       alert(fileStatus.textContent);
     }
   }
-
   if (!fileStatus.textContent.startsWith('Не удалось')) fileStatus.textContent = '';
   if (!typingEl) sendBtn.disabled = !(inputEl.value.trim() || pendingFiles.length);
 }
-function initChat() {
-  try {
-    const savedSeen = JSON.parse(localStorage.getItem(responseSeenStorageKey()) || '[]');
-    seenResponseEventIds = new Set(Array.isArray(savedSeen) ? savedSeen.map(String) : []);
-  } catch (e) { seenResponseEventIds = new Set(); }
-  conversations = loadConversations();
+async function initChat() {
+  const data = await apiRequest('/api/chats');
+  conversations = (data.chats || []).map(chat => ({
+    id: chat.id,
+    title: chat.title || 'Новый чат',
+    messages: (chat.messages || []).map(message => ({
+      role: message.role === 'user' ? 'user' : 'ai',
+      text: message.text || '',
+      attachment: normalizeChatAttachment(message.attachment, message.attachment && message.attachment.name),
+      createdAt: Number(message.createdAt) || Date.now()
+    })).filter(message => message.text || message.attachment),
+    updatedAt: Number(chat.updatedAt) || Date.now(),
+    unread: Number(chat.unread) || 0,
+    pinned: Boolean(chat.pinned),
+    archived: Boolean(chat.archived),
+    locked: Boolean(chat.locked)
+  }));
   const hashMatch = location.hash.match(/(?:^#|&)chat=([^&]+)/);
   let hashChatId = null;
   try { hashChatId = hashMatch ? decodeURIComponent(hashMatch[1]) : null; } catch (e) {}
   const savedActiveId = hashChatId || localStorage.getItem(activeChatStorageKey());
-  let activeConversation = conversations.find(c => c.id === savedActiveId);
-  if (!activeConversation) activeConversation = conversations[0] || null;
+  let activeConversation = conversations.find(c => c.id === savedActiveId) || conversations[0] || null;
   if (!activeConversation) {
-    activeConversation = {id:makeChatId(),title:'Новый чат',messages:[],updatedAt:Date.now(),unread:0};
+    const created = await apiRequest('/api/chats', { method: 'POST', body: '{}' });
+    activeConversation = created.chat;
     conversations.unshift(activeConversation);
   }
   currentChatId = activeConversation.id;
-  saveConversations();
+  try { localStorage.setItem(activeChatStorageKey(), currentChatId); } catch (e) {}
   updateAccountUI();
   renderConversation();
   updateDesktopComposer();
 
   if (eventStream) eventStream.close();
-  const topicOut = SECRET + '-out-' + getValidTopic(nickname);
-  eventStream = new EventSource('https://ntfy.sh/' + topicOut + '/sse?since=10m');
-  eventStream.addEventListener('message', ev => {
+  eventStream = new EventSource('/api/events');
+  eventStream.addEventListener('chat', ev => {
     try {
-      const data = JSON.parse(ev.data);
-      if (data.event !== 'message' || rememberResponseEvent(data.id)) return;
-
-      if (data.attachment) {
-        const meta = readChatFileMeta(data.title);
-        if (!meta || meta.sender !== 'admin' || (meta.nick && meta.nick !== nickname)) return;
-        const chatId = meta.chat_id || currentChatId;
-        const conversation = ensureConversation(chatId);
-        const attachment = normalizeChatAttachment(data.attachment, meta.filename);
-        if (!attachment) return;
-        conversation.updatedAt = Date.now();
-        const caption = typeof meta.caption === 'string' ? meta.caption : '';
-        if (chatId === currentChatId) {
-          hideTyping();
-          addMessage('ai', caption, attachment);
-        } else {
-          conversation.messages.push({role:'ai',text:caption,attachment:attachment,createdAt:Date.now()});
-          conversation.unread = (conversation.unread || 0) + 1;
-          saveConversations();
-          renderChatList();
-        }
-        return;
-      }
-
-      const payload = JSON.parse(data.message);
-      if (payload.type !== 'msg' || typeof payload.text !== 'string') return;
-      const chatId = payload.chat_id || currentChatId;
+      const payload = JSON.parse(ev.data);
+      if (payload.type !== 'message') return;
+      const chatId = payload.chat_id || (payload.conversation && payload.conversation.id) || currentChatId;
       const conversation = ensureConversation(chatId);
-      conversation.updatedAt = Date.now();
+      const incoming = payload.message || {
+        role: 'user', text: payload.text || '', attachment: payload.attachment || null, createdAt: Date.now()
+      };
+      const role = incoming.role === 'user' ? 'user' : 'ai';
+      const attachment = normalizeChatAttachment(incoming.attachment, incoming.attachment && incoming.attachment.name);
+      conversation.updatedAt = Number(incoming.createdAt) || Date.now();
+      if (payload.conversation && payload.conversation.title) conversation.title = payload.conversation.title;
       if (chatId === currentChatId) {
         hideTyping();
-        addMessage('ai', payload.text);
+        addMessage(role, incoming.text || '', attachment);
       } else {
-        conversation.messages.push({role:'ai',text:payload.text,createdAt:Date.now()});
+        conversation.messages.push({ role, text: incoming.text || '', attachment, createdAt: conversation.updatedAt });
         conversation.unread = (conversation.unread || 0) + 1;
-        saveConversations();
+        saveConversations(chatId);
         renderChatList();
       }
-    } catch (e) {
-      console.warn('Ошибка входящего сообщения:', e);
+    } catch (error) {
+      console.warn('Ошибка входящего сообщения:', error);
     }
   });
 }
