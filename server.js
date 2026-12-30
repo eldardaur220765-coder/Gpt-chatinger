@@ -201,7 +201,7 @@ async function ensureSchema() {
       id UUID PRIMARY KEY,
       user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       title TEXT NOT NULL DEFAULT 'Новый чат',
-      selected_model TEXT NOT NULL DEFAULT 'GPT 6.3 Astra',
+      selected_model TEXT NOT NULL DEFAULT 'Claude Opus 5.6',
       pinned BOOLEAN NOT NULL DEFAULT FALSE,
       archived BOOLEAN NOT NULL DEFAULT FALSE,
       locked BOOLEAN NOT NULL DEFAULT FALSE,
@@ -209,7 +209,8 @@ async function ensureSchema() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
-    ALTER TABLE conversations ADD COLUMN IF NOT EXISTS selected_model TEXT NOT NULL DEFAULT 'GPT 6.3 Astra';
+    ALTER TABLE conversations ADD COLUMN IF NOT EXISTS selected_model TEXT NOT NULL DEFAULT 'Claude Opus 5.6';
+    ALTER TABLE conversations ALTER COLUMN selected_model SET DEFAULT 'Claude Opus 5.6';
     CREATE INDEX IF NOT EXISTS conversations_user_updated_idx
       ON conversations(user_id, pinned DESC, updated_at DESC);
     CREATE TABLE IF NOT EXISTS attachments (
@@ -290,7 +291,7 @@ async function loadChats(userId, adminMode = false) {
     userId: row.user_id,
     nickname: row.nickname || undefined,
     title: row.title,
-    selectedModel: row.selected_model || 'GPT 6.3 Astra',
+    selectedModel: row.selected_model || 'Claude Opus 5.6',
     pinned: row.pinned,
     archived: row.archived,
     locked: row.locked,
@@ -438,7 +439,7 @@ app.post('/api/chats', requireAuth, asyncRoute(async (req, res) => {
   );
   const row = result.rows[0];
   res.status(201).json({ chat: {
-    id: row.id, title: row.title, selectedModel: row.selected_model || 'GPT 6.3 Astra', pinned: row.pinned, archived: row.archived,
+    id: row.id, title: row.title, selectedModel: row.selected_model || 'Claude Opus 5.6', pinned: row.pinned, archived: row.archived,
     locked: row.locked, unread: row.unread_count, updatedAt: new Date(row.updated_at).getTime(), messages: []
   }});
 }));
@@ -485,7 +486,7 @@ app.post('/api/chats/:id/messages', requireAuth, asyncRoute(async (req, res) => 
   if (!chat) return res.status(404).json({ error: 'Диалог не найден.' });
   if (chat.locked) return res.status(423).json({ error: 'Этот чат заблокирован.' });
   const text = String(req.body && req.body.text || '').trim();
-  const selectedModel = String(req.body && req.body.selectedModel || 'GPT 6.3 Astra');
+  const selectedModel = String(req.body && req.body.selectedModel || 'Claude Opus 5.6');
   if (!text || text.length > 20000) return res.status(400).json({ error: 'Сообщение пустое или слишком длинное.' });
   if (!AVAILABLE_MODELS.has(selectedModel)) return res.status(400).json({ error: 'Неизвестная модель.' });
   const title = chat.title === 'Новый чат' ? text.slice(0,38) + (text.length > 38 ? '…' : '') : chat.title;
@@ -512,7 +513,7 @@ app.post('/api/chats/:id/attachments', requireAuth, upload.single('file'), async
   if (chat.locked) return res.status(423).json({ error: 'Этот чат заблокирован.' });
   if (!req.file) return res.status(400).json({ error: 'Файл не получен.' });
   const file = await storeAttachment(req.file, chat.id);
-  const selectedModel = String(req.body && req.body.selectedModel || 'GPT 6.3 Astra');
+  const selectedModel = String(req.body && req.body.selectedModel || 'Claude Opus 5.6');
   if (!AVAILABLE_MODELS.has(selectedModel)) return res.status(400).json({ error: 'Неизвестная модель.' });
   const message = await insertMessage(chat.id, 'user', '', file.id, selectedModel);
   await pool.query('UPDATE conversations SET updated_at=NOW(),unread_count=unread_count+1 WHERE id=$1', [chat.id]);
