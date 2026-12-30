@@ -16,6 +16,7 @@ const { S3Client, PutObjectCommand, GetObjectCommand } = require('@aws-sdk/clien
 const pipe = promisify(pipeline);
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
+const AVAILABLE_MODELS = new Set(['GPT 6.3 Astra', 'Gemini 4 Neon', 'Claude Opus 5.6']);
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) throw new Error('DATABASE_URL is required');
 
@@ -223,9 +224,11 @@ async function ensureSchema() {
       conversation_id UUID NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
       sender_role TEXT NOT NULL CHECK (sender_role IN ('user','assistant','system')),
       content TEXT NOT NULL DEFAULT '',
+      selected_model TEXT,
       attachment_id UUID REFERENCES attachments(id) ON DELETE SET NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE messages ADD COLUMN IF NOT EXISTS selected_model TEXT;
     CREATE INDEX IF NOT EXISTS messages_conversation_created_idx
       ON messages(conversation_id, created_at);
   `);
@@ -258,7 +261,7 @@ async function loadChats(userId, adminMode = false) {
   if (!chatResult.rowCount) return [];
   const ids = chatResult.rows.map(row => row.id);
   const messageResult = await pool.query(
-    `SELECT m.id,m.conversation_id,m.sender_role,m.content,m.created_at,
+    `SELECT m.id,m.conversation_id,m.sender_role,m.content,m.selected_model,m.created_at,
             a.id AS attachment_id,a.filename,a.content_type,a.size_bytes
      FROM messages m LEFT JOIN attachments a ON a.id=m.attachment_id
      WHERE m.conversation_id = ANY($1::uuid[]) ORDER BY m.created_at`,
@@ -272,6 +275,7 @@ async function loadChats(userId, adminMode = false) {
       role: row.sender_role === 'user' ? 'user' : 'ai',
       type: row.sender_role === 'user' ? 'client' : row.sender_role === 'system' ? 'system' : 'admin',
       text: row.content || '',
+      selectedModel: row.selected_model || null,
       attachment: row.attachment_id ? publicAttachment({
         id: row.attachment_id, filename: row.filename,
         content_type: row.content_type, size_bytes: row.size_bytes
@@ -318,10 +322,10 @@ async function storeAttachment(file, conversationId) {
   );
   return { id, filename, content_type: contentType, size_bytes: file.size };
 }
-async function insertMessage(conversationId, senderRole, content, attachmentId = null) {
+async function insertMessage(conversationId, senderRole, content, attachmentId = null, selectedModel = null) {
   const result = await pool.query(
-    'INSERT INTO messages (id,conversation_id,sender_role,content,attachment_id) VALUES ($1,$2,$3,$4,$5) RETURNING id,created_at',
-    [crypto.randomUUID(), conversationId, senderRole, content || '', attachmentId]
+    'INSERT INTO messages (id,conversation_id,sender_role,content,attachment_id,selected_model) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id,created_at',
+    [crypto.randomUUID(), conversationId, senderRole, content || '', attachmentId, selectedModel]
   );
   return result.rows[0];
 }
@@ -470,19 +474,22 @@ app.post('/api/chats/:id/messages', requireAuth, asyncRoute(async (req, res) => 
   if (!chat) return res.status(404).json({ error: 'Диалог не найден.' });
   if (chat.locked) return res.status(423).json({ error: 'Этот чат заблокирован.' });
   const text = String(req.body && req.body.text || '').trim();
+  const selectedModel = String(req.body && req.body.selectedModel || 'GPT 6.3 Astra');
   if (!text || text.length > 20000) return res.status(400).json({ error: 'Сообщение пустое или слишком длинное.' });
+  if (!AVAILABLE_MODELS.has(selectedModel)) return res.status(400).json({ error: 'Неизвестная модель.' });
   const title = chat.title === 'Новый чат' ? text.slice(0,38) + (text.length > 38 ? '…' : '') : chat.title;
   await pool.query(
     'UPDATE conversations SET title=$2,updated_at=NOW(),unread_count=unread_count+1 WHERE id=$1',
     [chat.id, title]
   );
-  const message = await insertMessage(chat.id, 'user', text);
+  const message = await insertMessage(chat.id, 'user', text, null, selectedModel);
   const payload = {
     type: 'message',
     nick: req.user.nickname,
     chat_id: chat.id,
     text,
-    message: { id: message.id, role: 'user', type: 'client', text, createdAt: new Date(message.created_at).getTime() },
+    selectedModel,
+    message: { id: message.id, role: 'user', type: 'client', text, selectedModel, createdAt: new Date(message.created_at).getTime() },
     conversation: { id: chat.id, title }
   };
   broadcastAdmins(payload);
@@ -494,13 +501,15 @@ app.post('/api/chats/:id/attachments', requireAuth, upload.single('file'), async
   if (chat.locked) return res.status(423).json({ error: 'Этот чат заблокирован.' });
   if (!req.file) return res.status(400).json({ error: 'Файл не получен.' });
   const file = await storeAttachment(req.file, chat.id);
-  const message = await insertMessage(chat.id, 'user', '', file.id);
+  const selectedModel = String(req.body && req.body.selectedModel || 'GPT 6.3 Astra');
+  if (!AVAILABLE_MODELS.has(selectedModel)) return res.status(400).json({ error: 'Неизвестная модель.' });
+  const message = await insertMessage(chat.id, 'user', '', file.id, selectedModel);
   await pool.query('UPDATE conversations SET updated_at=NOW(),unread_count=unread_count+1 WHERE id=$1', [chat.id]);
   const attachment = publicAttachment(file);
   broadcastAdmins({
     type: 'message', nick: req.user.nickname, chat_id: chat.id, text: '',
-    attachment, message: {
-      id: message.id, role: 'user', type: 'client', text: '', attachment,
+    selectedModel, attachment, message: {
+      id: message.id, role: 'user', type: 'client', text: '', selectedModel, attachment,
       createdAt: new Date(message.created_at).getTime()
     },
     conversation: { id: chat.id, title: chat.title }
@@ -522,8 +531,8 @@ app.get('/api/admin/dashboard', requireAdmin, asyncRoute(async (req, res) => {
     grouped.get(chat.nickname).chats[chat.id] = {
       id: chat.id, title: chat.title, updatedAt: chat.updatedAt, unread: chat.unread,
       messages: chat.messages.map(message => ({
-        type: message.type, text: message.text, attachment: message.attachment,
-        createdAt: message.createdAt
+        type: message.type, text: message.text, selectedModel: message.selectedModel,
+        attachment: message.attachment, createdAt: message.createdAt
       }))
     };
   }
@@ -590,7 +599,7 @@ app.get('/api/files/:id', requireAuth, asyncRoute(async (req, res) => {
   await pipe(object.Body, res);
 }));
 
-app.get('/admin', (req, res) => res.redirect('/admin.html'));
+app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'admin.html')));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'GPT.html')));
 app.use(express.static(__dirname, { extensions: ['html'], maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0 }));
 
