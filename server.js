@@ -201,6 +201,7 @@ async function ensureSchema() {
       id UUID PRIMARY KEY,
       user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       title TEXT NOT NULL DEFAULT 'Новый чат',
+      selected_model TEXT NOT NULL DEFAULT 'GPT 6.3 Astra',
       pinned BOOLEAN NOT NULL DEFAULT FALSE,
       archived BOOLEAN NOT NULL DEFAULT FALSE,
       locked BOOLEAN NOT NULL DEFAULT FALSE,
@@ -208,6 +209,7 @@ async function ensureSchema() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE conversations ADD COLUMN IF NOT EXISTS selected_model TEXT NOT NULL DEFAULT 'GPT 6.3 Astra';
     CREATE INDEX IF NOT EXISTS conversations_user_updated_idx
       ON conversations(user_id, pinned DESC, updated_at DESC);
     CREATE TABLE IF NOT EXISTS attachments (
@@ -252,10 +254,10 @@ async function ensureSchema() {
 
 async function loadChats(userId, adminMode = false) {
   const chatSql = adminMode
-    ? `SELECT c.id,c.user_id,c.title,c.pinned,c.archived,c.locked,c.unread_count,c.created_at,c.updated_at,u.nickname
+    ? `SELECT c.id,c.user_id,c.title,c.selected_model,c.pinned,c.archived,c.locked,c.unread_count,c.created_at,c.updated_at,u.nickname
        FROM conversations c JOIN users u ON u.id=c.user_id
        ORDER BY u.nickname,c.pinned DESC,c.updated_at DESC`
-    : `SELECT id,user_id,title,pinned,archived,locked,unread_count,created_at,updated_at
+    : `SELECT id,user_id,title,selected_model,pinned,archived,locked,unread_count,created_at,updated_at
        FROM conversations WHERE user_id=$1 ORDER BY pinned DESC,updated_at DESC`;
   const chatResult = adminMode ? await pool.query(chatSql) : await pool.query(chatSql, [userId]);
   if (!chatResult.rowCount) return [];
@@ -288,6 +290,7 @@ async function loadChats(userId, adminMode = false) {
     userId: row.user_id,
     nickname: row.nickname || undefined,
     title: row.title,
+    selectedModel: row.selected_model || 'GPT 6.3 Astra',
     pinned: row.pinned,
     archived: row.archived,
     locked: row.locked,
@@ -435,22 +438,214 @@ app.post('/api/chats', requireAuth, asyncRoute(async (req, res) => {
   );
   const row = result.rows[0];
   res.status(201).json({ chat: {
-    id: row.id, title: row.title, pinned: row.pinned, archived: row.archived,
+    id: row.id, title: row.title, selectedModel: row.selected_model || 'GPT 6.3 Astra', pinned: row.pinned, archived: row.archived,
     locked: row.locked, unread: row.unread_count, updatedAt: new Date(row.updated_at).getTime(), messages: []
   }});
 }));
 app.patch('/api/chats/:id', requireAuth, asyncRoute(async (req, res) => {
   const chat = await getOwnedConversation(req.params.id, req.user.id);
   if (!chat) return res.status(404).json({ error: 'Диалог не найден.' });
-  const allowed = ['title', 'pinned', 'archived', 'locked'];
+  const allowed = ['title', 'selectedModel', 'pinned', 'archived', 'locked'];
   const updates = [];
   const values = [req.params.id, req.user.id];
   for (const key of allowed) {
     if (!Object.prototype.hasOwnProperty.call(req.body || {}, key)) continue;
-    const value = key === 'title' ? String(req.body[key] || '').trim().slice(0,80) : Boolean(req.body[key]);
+    let value;
+    if (key === 'title') value = String(req.body[key] || '').trim().slice(0,80);
+    else if (key === 'selectedModel') {
+      value = String(req.body[key] || '');
+      if (!AVAILABLE_MODELS.has(value)) return res.status(400).json({ error: 'Неизвестная модель.' });
+    } else value = Boolean(req.body[key]);
     if (key === 'title' && !value) continue;
     values.push(value);
-    updates.push(key + '=$' + values.length);
+    updates.push((key === 'selectedModel' ? 'selected_model' : key) + '=
+  }
+  if (updates.length) {
+    updates.push('updated_at=NOW()');
+    await pool.query(
+      'UPDATE conversations SET ' + updates.join(',') + ' WHERE id=$1 AND user_id=$2',
+      values
+    );
+  }
+  res.json({ ok: true });
+  if (Object.prototype.hasOwnProperty.call(req.body || {}, 'selectedModel')) {
+    broadcastAdmins({ type: 'model_selection', nick: req.user.nickname, chat_id: req.params.id, selectedModel: req.body.selectedModel });
+  }
+}));
+app.delete('/api/chats/:id', requireAuth, asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    'DELETE FROM conversations WHERE id=$1 AND user_id=$2 RETURNING id',
+    [req.params.id, req.user.id]
+  );
+  if (!result.rowCount) return res.status(404).json({ error: 'Диалог не найден.' });
+  res.json({ ok: true });
+}));
+app.post('/api/chats/:id/messages', requireAuth, asyncRoute(async (req, res) => {
+  const chat = await getOwnedConversation(req.params.id, req.user.id);
+  if (!chat) return res.status(404).json({ error: 'Диалог не найден.' });
+  if (chat.locked) return res.status(423).json({ error: 'Этот чат заблокирован.' });
+  const text = String(req.body && req.body.text || '').trim();
+  const selectedModel = String(req.body && req.body.selectedModel || chat.selected_model || 'GPT 6.3 Astra');
+  if (!text || text.length > 20000) return res.status(400).json({ error: 'Сообщение пустое или слишком длинное.' });
+  if (!AVAILABLE_MODELS.has(selectedModel)) return res.status(400).json({ error: 'Неизвестная модель.' });
+  const title = chat.title === 'Новый чат' ? text.slice(0,38) + (text.length > 38 ? '…' : '') : chat.title;
+  await pool.query(
+    'UPDATE conversations SET title=$2,updated_at=NOW(),unread_count=unread_count+1 WHERE id=$1',
+    [chat.id, title]
+  );
+  const message = await insertMessage(chat.id, 'user', text, null, selectedModel);
+  const payload = {
+    type: 'message',
+    nick: req.user.nickname,
+    chat_id: chat.id,
+    text,
+    selectedModel,
+    message: { id: message.id, role: 'user', type: 'client', text, selectedModel, createdAt: new Date(message.created_at).getTime() },
+    conversation: { id: chat.id, title }
+  };
+  broadcastAdmins(payload);
+  res.status(201).json({ ok: true, message: payload.message, title });
+}));
+app.post('/api/chats/:id/attachments', requireAuth, upload.single('file'), asyncRoute(async (req, res) => {
+  const chat = await getOwnedConversation(req.params.id, req.user.id);
+  if (!chat) return res.status(404).json({ error: 'Диалог не найден.' });
+  if (chat.locked) return res.status(423).json({ error: 'Этот чат заблокирован.' });
+  if (!req.file) return res.status(400).json({ error: 'Файл не получен.' });
+  const file = await storeAttachment(req.file, chat.id);
+  const selectedModel = String(req.body && req.body.selectedModel || chat.selected_model || 'GPT 6.3 Astra');
+  if (!AVAILABLE_MODELS.has(selectedModel)) return res.status(400).json({ error: 'Неизвестная модель.' });
+  const message = await insertMessage(chat.id, 'user', '', file.id, selectedModel);
+  await pool.query('UPDATE conversations SET updated_at=NOW(),unread_count=unread_count+1 WHERE id=$1', [chat.id]);
+  const attachment = publicAttachment(file);
+  broadcastAdmins({
+    type: 'message', nick: req.user.nickname, chat_id: chat.id, text: '',
+    selectedModel, attachment, message: {
+      id: message.id, role: 'user', type: 'client', text: '', selectedModel, attachment,
+      createdAt: new Date(message.created_at).getTime()
+    },
+    conversation: { id: chat.id, title: chat.title }
+  });
+  res.status(201).json({ attachment });
+}));
+
+app.get('/api/events', requireAuth, (req, res) => {
+  const key = req.user.id;
+  addStream(userStreams, key, res);
+  openSse(req, res, () => removeStream(userStreams, key, res));
+});
+
+app.get('/api/admin/dashboard', requireAdmin, asyncRoute(async (req, res) => {
+  const chats = await loadChats(null, true);
+  const grouped = new Map();
+  for (const chat of chats) {
+    if (!grouped.has(chat.nickname)) grouped.set(chat.nickname, { chats: Object.create(null) });
+    grouped.get(chat.nickname).chats[chat.id] = {
+      id: chat.id, title: chat.title, selectedModel: chat.selectedModel, updatedAt: chat.updatedAt, unread: chat.unread,
+      messages: chat.messages.map(message => ({
+        type: message.type, text: message.text, selectedModel: message.selectedModel,
+        attachment: message.attachment, createdAt: message.createdAt
+      }))
+    };
+  }
+  res.json({ users: Array.from(grouped, ([nickname, value]) => ({ nickname, chats: Object.values(value.chats) })) });
+}));
+app.post('/api/admin/chats/:id/read', requireAdmin, asyncRoute(async (req, res) => {
+  await pool.query('UPDATE conversations SET unread_count=0 WHERE id=$1', [req.params.id]);
+  res.json({ ok: true });
+}));
+app.post('/api/admin/chats/:id/messages', requireAdmin, asyncRoute(async (req, res) => {
+  const chatResult = await pool.query(
+    'SELECT c.id,c.title,u.id AS user_id,u.nickname FROM conversations c JOIN users u ON u.id=c.user_id WHERE c.id=$1',
+    [req.params.id]
+  );
+  const chat = chatResult.rows[0];
+  if (!chat) return res.status(404).json({ error: 'Диалог не найден.' });
+  const text = String(req.body && req.body.text || '').trim();
+  if (!text || text.length > 20000) return res.status(400).json({ error: 'Сообщение пустое или слишком длинное.' });
+  const message = await insertMessage(chat.id, 'assistant', text);
+  await pool.query('UPDATE conversations SET updated_at=NOW(),unread_count=0 WHERE id=$1', [chat.id]);
+  const payload = {
+    type: 'message', chat_id: chat.id,
+    message: { id: message.id, role: 'ai', type: 'admin', text, createdAt: new Date(message.created_at).getTime() }
+  };
+  broadcastUser(chat.user_id, payload);
+  res.status(201).json({ ok: true, message: payload.message });
+}));
+app.post('/api/admin/chats/:id/attachments', requireAdmin, upload.single('file'), asyncRoute(async (req, res) => {
+  const chatResult = await pool.query('SELECT id,user_id FROM conversations WHERE id=$1', [req.params.id]);
+  const chat = chatResult.rows[0];
+  if (!chat) return res.status(404).json({ error: 'Диалог не найден.' });
+  if (!req.file) return res.status(400).json({ error: 'Файл не получен.' });
+  const file = await storeAttachment(req.file, chat.id);
+  const message = await insertMessage(chat.id, 'assistant', '', file.id);
+  await pool.query('UPDATE conversations SET updated_at=NOW(),unread_count=0 WHERE id=$1', [chat.id]);
+  const attachment = publicAttachment(file);
+  broadcastUser(chat.user_id, {
+    type: 'message', chat_id: chat.id,
+    message: { id: message.id, role: 'ai', type: 'admin', text: '', attachment, createdAt: new Date(message.created_at).getTime() }
+  });
+  res.status(201).json({ attachment });
+}));
+app.get('/api/admin/events', requireAdmin, (req, res) => {
+  adminStreams.add(res);
+  openSse(req, res, () => adminStreams.delete(res));
+});
+
+app.get('/api/files/:id', requireAuth, asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    `SELECT a.*,c.user_id FROM attachments a JOIN conversations c ON c.id=a.conversation_id WHERE a.id=$1`,
+    [req.params.id]
+  );
+  const file = result.rows[0];
+  if (!file || (req.user.role !== 'admin' && file.user_id !== req.user.id)) {
+    return res.status(404).json({ error: 'Файл не найден.' });
+  }
+  const object = await s3.send(new GetObjectCommand({
+    Bucket: process.env.S3_BUCKET,
+    Key: file.s3_key
+  }));
+  res.setHeader('Content-Type', file.content_type);
+  res.setHeader('Content-Length', String(file.size_bytes));
+  res.setHeader('Content-Disposition', 'inline; filename*=UTF-8\'\'' + encodeURIComponent(file.filename));
+  await pipe(object.Body, res);
+}));
+
+app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'admin.html')));
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'GPT.html')));
+app.use(express.static(__dirname, { extensions: ['html'], maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0 }));
+
+app.use((err, req, res, next) => {
+  console.error('Request error:', err);
+  if (res.headersSent) return next(err);
+  const status = Number(err.status) || (err instanceof multer.MulterError ? 400 : 500);
+  res.status(status).json({
+    error: status >= 500 ? 'Внутренняя ошибка сервера.' : err.message
+  });
+});
+
+async function start() {
+  let lastError;
+  for (let attempt = 1; attempt <= 30; attempt++) {
+    try {
+      await pool.query('SELECT 1');
+      await ensureSchema();
+      lastError = null;
+      break;
+    } catch (error) {
+      lastError = error;
+      console.error('Database not ready (' + attempt + '/30):', error.message);
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+  }
+  if (lastError) throw lastError;
+  app.listen(PORT, '0.0.0.0', () => console.log('Gpt-chatinger listening on port ' + PORT));
+}
+
+start().catch(error => {
+  console.error('Startup failed:', error);
+  process.exit(1);
+});
+ + values.length);
   }
   if (updates.length) {
     updates.push('updated_at=NOW()');
