@@ -140,6 +140,146 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
  .welcome h1{font-size:23px}
  .connection{font-size:0}.connection-dot{width:8px;height:8px}
 }
+
+/* Russian minimal dark interface */
+:root{color-scheme:dark;--bg:#252524;--panel:#2b2a28;--panel2:#33312f;--line:#45423e;--text:#f1eee9;--muted:#aaa49d;--accent:#d8d1c9}
+html,body{background:#252524;color:#f1eee9;font-family:Arial,Helvetica,sans-serif}
+body{overflow:hidden}
+.app{height:100dvh;display:flex;overflow:hidden;background:#252524}
+.sidebar{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);height:100dvh;transform:translateX(-105%);transition:transform .22s ease;background:#20201f;border-right:1px solid #44413d;padding:22px 16px 16px;box-shadow:18px 0 48px #0007;z-index:7}
+body.sidebar-open .sidebar{transform:translateX(0)}
+body.sidebar-open .backdrop{display:block;position:fixed;inset:0;background:#0009;z-index:6}
+.brand-icon{background:#393735;box-shadow:none;border-radius:10px}
+.brand-icon svg{stroke:#eee9e2}
+.brand-caption{color:#aaa39b}
+.new-chat{background:#33312f;border:1px solid #4a4641;color:#f1eee9}
+.new-chat:hover{background:#3d3a37;border-color:#625c55}
+.search{background:#2b2a28;border-color:#46423e;color:#f1eee9}
+.search::placeholder,.empty-list{color:#a7a099}
+.section-label{color:#aaa39b}
+.chat-item:hover,.chat-item.active{background:#34322f;border-color:#4c4741}
+.chat-item-meta{color:#aaa39b}
+.unread{background:#6f6860;color:#fff}
+.account{border-color:#48443f}
+.avatar{background:#45413c;color:#f6f1e9}
+.icon-btn{width:53px;height:53px;border-radius:50%;border:0;color:#f1eee9}
+.icon-btn:hover{background:#393734;border:0;color:#fff}
+.icon-btn svg{width:31px;height:31px;stroke:currentColor;stroke-width:1.65}
+.main{flex:1;min-width:0;min-height:0;background:#252524;position:relative}
+.topbar{height:88px;flex:0 0 88px;padding:8px 36px;border:0;background:#252524;display:flex;align-items:center;justify-content:space-between}
+.topbar-spacer{flex:1}
+.mobile-menu{display:grid}
+.quick-new-chat{margin-left:auto}
+.chat-scroll{flex:1;min-height:0;background:#252524;scrollbar-color:#55504a transparent}
+.chat-content{width:100%;max-width:1120px;min-height:100%;margin:0 auto;padding:0 36px 28px;display:flex;flex-direction:column;gap:46px}
+.welcome{flex:1;min-height:100%;margin:0;padding:18vh 0 1.2vh;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;text-align:center}
+.welcome-heading{width:100%;max-width:850px;margin:0 auto}
+.welcome h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(43px,9.3vw,88px);font-weight:400;line-height:1.03;letter-spacing:-3.8px;color:#c9c3bd;margin:0 auto}
+.suggestions{width:100%;max-width:none;display:flex;flex-direction:column;gap:0;margin:13vh auto 0}
+.suggestion{width:100%;min-height:100px;border:0;border-bottom:1px solid #45413d;border-radius:0;background:transparent;padding:0 26px;display:flex;align-items:center;gap:18px;text-align:left;color:#f1eee9;cursor:pointer;transition:background .15s}
+.suggestion:hover{background:#ffffff08;border-color:#55504a}
+.suggestion-icon{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;color:#e8e3dd}
+.suggestion-icon svg{width:31px;height:31px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.suggestion span:last-child{font-size:clamp(18px,3vw,29px);font-weight:400;line-height:1.2}
+.suggestion.view-more{border-bottom:0;color:#d0cbc5}
+.suggestion.view-more .suggestion-icon svg{width:24px;height:24px}
+.suggestion-extra{display:none}
+.suggestions.expanded .suggestion-extra{display:flex}
+.message{width:100%;max-width:100%;gap:16px}
+.message.user{align-items:flex-end}
+.message.assistant{align-items:flex-start}
+.message-label{gap:17px;color:#efede9;font-size:19px;font-weight:400;letter-spacing:1px}
+.message.user .message-label{display:none}
+.message.assistant .message-label{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:clamp(17px,3vw,27px);letter-spacing:1px}
+.assistant-symbol{font-family:Arial,sans-serif;font-size:25px;font-weight:800;letter-spacing:-3px;color:#fff;line-height:1}
+.model-tag{border:0;border-radius:0;padding:0;background:transparent;color:inherit;font:inherit}
+.bubble{max-width:min(83%,760px);border:0;border-radius:22px;padding:22px 31px;background:#403d3a;color:#f1eee9;font-size:clamp(20px,3.8vw,31px);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.message.user .bubble{background:#403d3a;border:0;border-radius:22px 22px 5px 22px}
+.message.assistant .bubble{max-width:100%;padding:0;background:transparent;border:0;border-radius:0;color:#f1eee9;font-size:clamp(22px,3.8vw,34px);line-height:1.5}
+.message-time{display:none}
+.message-actions{display:flex;align-items:center;gap:22px;margin-top:8px;padding-left:9px}
+.message-action{width:34px;height:34px;padding:3px;border:0;border-radius:7px;background:transparent;color:#eee9e2;cursor:pointer;display:grid;place-items:center}
+.message-action:hover,.message-action[aria-pressed="true"]{background:#ffffff12;color:#fff}
+.message-action svg{width:27px;height:27px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.attachment-link{border-color:#55504a;background:#32302e;color:#f1eee9}
+.typing i{background:#d0c9c0}
+.composer-wrap{flex:0 0 auto;padding:0 36px max(7vh,46px);background:#252524}
+.composer-inner{width:100%;max-width:1120px;margin:0 auto;position:relative}
+.composer{position:relative;min-height:202px;border:2px solid #403d39;border-radius:31px;background:#292826;box-shadow:none;display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:visible}
+.composer:focus-within{border-color:#5a554f;box-shadow:none}
+.composer textarea{width:100%;min-height:108px;max-height:160px;flex:1;resize:none;border:0;background:transparent;color:#f1eee9;font-size:clamp(20px,3vw,28px);line-height:1.4;padding:26px 28px 17px}
+.composer textarea::placeholder{color:#89847e}
+.composer-toolbar{height:88px;flex:0 0 88px;border-top:1px solid #403d39;display:flex;align-items:center;padding:0 25px;gap:20px}
+.attach{width:43px;height:43px;flex:0 0 43px;border:0;border-radius:50%;background:transparent;color:#d5cfc8}
+.attach:hover{background:#ffffff0b;color:#fff}
+.attach svg{width:27px;height:27px;stroke-width:1.8}
+.send{width:42px;height:42px;flex:0 0 42px;border-radius:50%;background:#dfd9d2;color:#292826;box-shadow:none}
+.send:hover{filter:brightness(1.08)}
+.send:disabled{display:none}
+.send svg{width:22px;height:22px}
+.model-trigger{height:48px;margin-left:auto;border:0;border-radius:12px;background:transparent;color:#d4cec7;display:flex;align-items:center;gap:8px;padding:0 8px;font-size:clamp(18px,2.7vw,27px);cursor:pointer}
+.model-trigger:hover{background:#ffffff0a}
+.model-trigger svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.model-row{display:none;position:absolute;z-index:8;right:13px;bottom:calc(100% + 12px);width:min(310px,calc(100vw - 54px));margin:0;padding:10px;background:#33312f;border:1px solid #514c46;border-radius:17px;box-shadow:0 18px 55px #0008;flex-direction:column;align-items:stretch;gap:4px;overflow:visible}
+.model-row.open{display:flex}
+.model-caption{color:#aaa39b;font-size:11px;letter-spacing:.8px;padding:7px 10px;text-transform:uppercase}
+.model-option{width:100%;min-width:0;flex:0 0 auto;border:1px solid transparent;border-radius:11px;background:transparent;padding:12px;text-align:left}
+.model-option:hover{background:#ffffff0a;border-color:#565049}
+.model-option.active{background:#45413c;border-color:#696159;box-shadow:none}
+.model-name{font-size:15px;color:#f1eee9}
+.model-note{font-size:11px;color:#aaa39b}
+.file-name{color:#c4bdb5;font-size:12px;padding:7px 8px}
+.status{min-height:14px;color:#bcb5ad;font-size:11px;text-align:center;margin-top:7px}
+.notice{display:none}
+.auth-screen{background:#252524}
+.auth-card{background:#2d2b29;border:1px solid #49443f;box-shadow:none;border-radius:23px}
+.auth-field input{background:#252422;border-color:#4b4640}
+.auth-submit{background:#e2dcd4;color:#292826}
+.auth-switch{color:#e0d9d1}
+@media(max-width:800px){
+ .topbar{height:78px;flex-basis:78px;padding:6px 26px}
+ .chat-content{padding:0 24px 18px}
+ .welcome{padding-top:17vh;padding-bottom:1vh}
+ .welcome h1{font-size:clamp(43px,9.4vw,78px);letter-spacing:-2.7px}
+ .suggestions{margin-top:11vh}
+ .suggestion{min-height:88px;padding:0 17px;gap:16px}
+ .suggestion-icon,.suggestion-icon svg{width:30px;height:30px}
+ .composer-wrap{padding:0 24px max(5vh,32px)}
+ .composer{min-height:180px;border-radius:27px}
+ .composer textarea{min-height:94px;padding:22px 25px 14px;font-size:22px}
+ .composer-toolbar{height:82px;flex-basis:82px;padding:0 19px}
+ .bubble{max-width:91%}
+ .message.assistant .bubble{max-width:100%}
+}
+@media(max-width:520px){
+ .topbar{height:72px;flex-basis:72px;padding:5px 17px}
+ .chat-content{padding:0 18px 12px}
+ .welcome{padding-top:15vh}
+ .welcome h1{font-size:clamp(40px,10.4vw,58px);letter-spacing:-1.8px}
+ .suggestions{margin-top:9vh}
+ .suggestion{min-height:76px;padding:0 8px;gap:13px}
+ .suggestion span:last-child{font-size:20px}
+ .composer-wrap{padding:0 16px max(4vh,24px)}
+ .composer{min-height:156px;border-radius:24px}
+ .composer textarea{min-height:80px;padding:19px 19px 12px;font-size:19px}
+ .composer-toolbar{height:74px;flex-basis:74px;padding:0 13px}
+ .model-trigger{font-size:18px}
+ .attach{width:39px;height:39px;flex-basis:39px}
+ .message.assistant .message-label{font-size:17px;gap:13px}
+ .assistant-symbol{font-size:22px}
+ .message.assistant .bubble{font-size:22px}
+ .message.user .bubble{font-size:21px;padding:17px 21px}
+ .message-actions{gap:15px}
+}
+@media(max-height:760px){
+ .welcome{padding-top:7vh}
+ .suggestions{margin-top:5vh}
+ .suggestion{min-height:66px}
+ .composer-wrap{padding-bottom:max(3vh,17px)}
+ .composer{min-height:135px}
+ .composer textarea{min-height:68px}
+ .composer-toolbar{height:65px;flex-basis:65px}
+}
 </style>
 </head>
 <body>
@@ -171,27 +311,41 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
  <div class="backdrop" id="backdrop"></div>
  <main class="main">
   <header class="topbar">
-   <div class="topbar-left"><button class="icon-btn mobile-menu" id="menuButton" aria-label="Открыть меню"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div><div class="page-title" id="chatTitle">Новый диалог</div><span class="page-subtitle">Персональное пространство для переписки</span></div></div>
-   <div class="connection"><i class="connection-dot"></i><span>Соединение активно</span></div>
-  </header>
+  <button class="icon-btn mobile-menu" id="menuButton" type="button" aria-label="Открыть список диалогов" title="Диалоги">
+   <svg viewBox="0 0 24 24"><path d="M4 4.5h16v15H4z"/><path d="M9 4.5v15M6.5 10l2 2-2 2"/></svg>
+  </button>
+  <div class="topbar-spacer"></div>
+  <button class="icon-btn quick-new-chat" id="quickNewChat" type="button" aria-label="Новый диалог" title="Новый диалог">
+   <svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 20l1.2-5A8.5 8.5 0 1 1 21 11.5Z"/><path d="M12 8v7M8.5 11.5h7"/></svg>
+  </button>
+ </header>
   <section class="chat-scroll" id="chatScroll"><div class="chat-content" id="chatContent"></div></section>
   <section class="composer-wrap">
    <div class="composer-inner">
     <div class="composer">
-     <button class="attach" id="attachButton" type="button" title="Прикрепить файл"><svg viewBox="0 0 24 24"><path d="m8 12.5 7.8-7.8a3.2 3.2 0 0 1 4.5 4.5l-9.2 9.2a5 5 0 0 1-7.1-7.1l9-9"/></svg></button>
-     <textarea id="messageInput" rows="1" placeholder="Напишите сообщение..."></textarea>
-     <button class="send" id="sendButton" type="button" aria-label="Отправить" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+     <textarea id="messageInput" rows="1" placeholder="Спросить о чём угодно..."></textarea>
+     <div class="composer-toolbar">
+      <button class="attach" id="attachButton" type="button" title="Прикрепить файл" aria-label="Прикрепить файл">
+       <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button class="send" id="sendButton" type="button" aria-label="Отправить" disabled>
+       <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+      <button class="model-trigger" id="modelTrigger" type="button" aria-haspopup="true" aria-expanded="false">
+       <span>Модель</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+     </div>
     </div>
     <input id="fileInput" type="file" hidden>
     <div class="file-name" id="fileName"></div>
-    <div class="model-row" id="modelRow">
-     <span class="model-caption">Модель</span>
-     <button class="model-option active" type="button" data-model="GPT 6.3 Astra"><span class="model-name">GPT 6.3 Astra</span><span class="model-note">Универсальная модель</span></button>
-     <button class="model-option" type="button" data-model="Gemini 4 Neon"><span class="model-name">Gemini 4 Neon</span><span class="model-note">Работа с идеями и данными</span></button>
-     <button class="model-option" type="button" data-model="Claude Opus 5.6"><span class="model-name">Claude Opus 5.6</span><span class="model-note">Тексты и анализ</span></button>
+    <div class="model-row" id="modelRow" role="menu" aria-label="Выбор модели">
+     <div class="model-caption">Выберите модель</div>
+     <button class="model-option" type="button" data-model="GPT 6.3 Astra" role="menuitem"><span class="model-name">GPT 6.3 Astra</span><span class="model-note">Универсальная модель</span></button>
+     <button class="model-option" type="button" data-model="Gemini 4 Neon" role="menuitem"><span class="model-name">Gemini 4 Neon</span><span class="model-note">Идеи и работа с данными</span></button>
+     <button class="model-option" type="button" data-model="Claude Opus 5.6" role="menuitem"><span class="model-name">Claude Opus 5.6</span><span class="model-note">Тексты и анализ</span></button>
     </div>
-    <div class="status" id="statusLine"></div>
-    <div class="notice">Выбор модели сохраняется и отображается администратору. Подключение к API моделей ещё не настроено.</div>
+    <div class="status" id="statusLine" role="status"></div>
+    <div class="notice">Метки моделей — это выбор интерфейса. API моделей пока не подключены; ответы отправляет администратор.</div>
    </div>
   </section>
  </main>
@@ -203,7 +357,7 @@ const $=id=>document.getElementById(id);
 let currentUser=null;
 let chats=[];
 let activeChatId=null;
-let selectedModel=MODEL_NAMES[0];
+let selectedModel=MODEL_NAMES[2];
 let stream=null;
 let authMode='login';
 let pendingFile=null;
@@ -276,7 +430,7 @@ function renderChatList(){
   button.addEventListener('click',()=>selectChat(chat.id));
   const title=document.createElement('span');title.className='chat-item-title';title.textContent=chat.title||'Новый диалог';
   const meta=document.createElement('span');meta.className='chat-item-meta';
-  const model=document.createElement('span');model.textContent=chat.selectedModel||MODEL_NAMES[0];
+  const model=document.createElement('span');model.textContent=chat.selectedModel||MODEL_NAMES[2];
   const count=document.createElement('span');count.textContent=(chat.messages||[]).length+' сообщ.';
   meta.append(model,count);
   if(chat.unread){const unread=document.createElement('span');unread.className='unread';unread.textContent=String(chat.unread);meta.appendChild(unread);}
@@ -287,39 +441,77 @@ function makeAttachment(att){
  const link=document.createElement('a');link.className='attachment-link';link.href=att.url||'#';link.target='_blank';link.rel='noopener';link.textContent='↗ '+(att.name||'Вложение');
  return link;
 }
-function renderMessage(message){
+function modelSlug(name){
+ const labels={'GPT 6.3 Astra':'gpt-6.3-astra','Gemini 4 Neon':'gemini-4-neon','Claude Opus 5.6':'claude-opus-5.6'};
+ return labels[name]||'claude-opus-5.6';
+}
+function renderMessage(message,conversationModel){
  const isUser=message.role==='user'||message.type==='client';
  const article=document.createElement('article');article.className='message '+(isUser?'user':'assistant');
  const label=document.createElement('div');label.className='message-label';
- const who=document.createElement('span');who.textContent=isUser?'Вы':'Ответ администратора';label.appendChild(who);
- if(isUser && message.selectedModel){
-  const model=document.createElement('span');model.className='model-tag';model.textContent=message.selectedModel;label.appendChild(model);
+ if(!isUser){
+  const symbol=document.createElement('span');symbol.className='assistant-symbol';symbol.textContent='AI';
+  const model=document.createElement('span');model.className='assistant-model-name';model.textContent=modelSlug(message.selectedModel||conversationModel||selectedModel);
+  label.append(symbol,model);
  }
  const bubble=document.createElement('div');bubble.className='bubble';
  if(message.text){const text=document.createElement('div');text.textContent=message.text;bubble.appendChild(text);}
- if(message.attachment) bubble.appendChild(makeAttachment(message.attachment));
+ if(message.attachment)bubble.appendChild(makeAttachment(message.attachment));
  const time=document.createElement('div');time.className='message-time';time.textContent=message.createdAt?new Date(message.createdAt).toLocaleString('ru-RU',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'}):'';
- article.append(label,bubble,time);return article;
+ article.append(label,bubble,time);
+ if(!isUser){
+  const actions=document.createElement('div');actions.className='message-actions';
+  const addAction=(title,path,handler)=>{
+   const button=document.createElement('button');button.type='button';button.className='message-action';button.title=title;button.setAttribute('aria-label',title);
+   button.innerHTML='<svg viewBox="0 0 24 24">'+path+'</svg>';button.addEventListener('click',handler);actions.appendChild(button);
+  };
+  addAction('Полезно','<path d="M7 10v10H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2h3ZM7 10l5-7a2 2 0 0 1 2 2l-1 5h5a2 2 0 0 1 2 2l-1.5 7a2 2 0 0 1-2 1H7"/>',e=>e.currentTarget.setAttribute('aria-pressed',e.currentTarget.getAttribute('aria-pressed')!=='true'?'true':'false'));
+  addAction('Не полезно','<path d="M7 14V4H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h3ZM7 14l5 7a2 2 0 0 0 2-2l-1-5h5a2 2 0 0 0 2-2l-1.5-7a2 2 0 0 0-2-1H7"/>',e=>e.currentTarget.setAttribute('aria-pressed',e.currentTarget.getAttribute('aria-pressed')!=='true'?'true':'false'));
+  addAction('Скопировать ответ','<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',async()=>{try{await navigator.clipboard.writeText(message.text||'');setStatus('Ответ скопирован.');}catch(error){setStatus('Не удалось скопировать ответ.',true);}});
+  article.appendChild(actions);
+ }
+ return article;
 }
 function renderConversation(){
  const chat=activeChat();
  $('chatTitle').textContent=chat?chat.title:'Новый диалог';
  const host=$('chatContent');host.replaceChildren();
- if(!chat || !chat.messages || chat.messages.length===0){
+ if(!chat||!chat.messages||chat.messages.length===0){
   const welcome=document.createElement('div');welcome.className='welcome';
-  const mark=document.createElement('div');mark.className='welcome-mark';mark.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>';
-  const title=document.createElement('h1');title.textContent='Начните новый диалог';
-  const copy=document.createElement('p');copy.textContent='Выберите модель под полем ввода, напишите сообщение — переписка появится здесь.';
+  const heading=document.createElement('div');heading.className='welcome-heading';
+  const title=document.createElement('h1');title.textContent='Что вы хотите сделать?';heading.appendChild(title);
   const suggestions=document.createElement('div');suggestions.className='suggestions';
-  [['Идеи для проекта','Помогите структурировать новую задумку.'],['Разобрать задачу','Объясните сложную тему понятными шагами.'],['Текст и редактура','Помогите улучшить формулировку текста.'],['План действий','Составьте понятный план работы.']].forEach(item=>{
+  const icons=[
+   '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8h18M7 6h.01M10 6h.01"/>',
+   '<path d="M4 8h16l2 9H2l2-9Z"/><path d="M8 11v4M6 13h4M16 12h.01M18 14h.01"/><path d="M9 8V5a3 3 0 0 1 6 0v3"/>',
+   '<path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m3 7 9 5 9-5M12 12v10"/>'
+  ];
+  const entries=[['Создать лендинг','Создай для меня современный лендинг.'],['Сделать игру','Помоги придумать и создать игру.'],['Построить 3D-сцену','Создай подробную 3D-сцену.']];
+  entries.forEach((entry,index)=>{
    const button=document.createElement('button');button.type='button';button.className='suggestion';
-   const strong=document.createElement('strong');strong.textContent=item[0];
-   const span=document.createElement('span');span.textContent=item[1];
-   button.append(strong,span);button.addEventListener('click',()=>{$('messageInput').value=item[0]+'. '+item[1];resizeInput();$('messageInput').focus();});suggestions.appendChild(button);
+   const icon=document.createElement('span');icon.className='suggestion-icon';icon.innerHTML='<svg viewBox="0 0 24 24">'+icons[index]+'</svg>';
+   const label=document.createElement('span');label.textContent=entry[0];button.append(icon,label);
+   button.addEventListener('click',()=>{$('messageInput').value=entry[1];resizeInput();$('messageInput').focus();});
+   suggestions.appendChild(button);
   });
-  welcome.append(mark,title,copy,suggestions);host.appendChild(welcome);
+  const extras=[['Написать текст','Помоги написать и отредактировать текст.'],['Создать приложение','Помоги спроектировать приложение.'],['Разобрать код','Помоги разобраться с кодом.']];
+  extras.forEach(entry=>{
+   const button=document.createElement('button');button.type='button';button.className='suggestion suggestion-extra';
+   const icon=document.createElement('span');icon.className='suggestion-icon';icon.innerHTML='<svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg>';
+   const label=document.createElement('span');label.textContent=entry[0];button.append(icon,label);
+   button.addEventListener('click',()=>{$('messageInput').value=entry[1];resizeInput();$('messageInput').focus();});
+   suggestions.appendChild(button);
+  });
+  const more=document.createElement('button');more.type='button';more.className='suggestion view-more';
+  const moreIcon=document.createElement('span');moreIcon.className='suggestion-icon';moreIcon.innerHTML='<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';
+  const moreLabel=document.createElement('span');moreLabel.textContent='Посмотреть ещё';more.append(moreIcon,moreLabel);
+  more.addEventListener('click',()=>{
+   const expanded=suggestions.classList.toggle('expanded');moreLabel.textContent=expanded?'Скрыть':'Посмотреть ещё';
+   moreIcon.innerHTML=expanded?'<svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>':'<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';
+  });
+  suggestions.appendChild(more);welcome.append(heading,suggestions);host.appendChild(welcome);
  }else{
-  chat.messages.forEach(message=>host.appendChild(renderMessage(message)));
+  chat.messages.forEach(message=>host.appendChild(renderMessage(message,chat.selectedModel)));
  }
  renderModels();
  requestAnimationFrame(()=>{$('chatScroll').scrollTop=$('chatScroll').scrollHeight;});
@@ -340,15 +532,25 @@ async function selectModel(name){
  try{await api('/api/chats/'+encodeURIComponent(chat.id),{method:'PATCH',body:{selectedModel:name}});setStatus('Выбрана модель: '+name);}
  catch(error){chat.selectedModel=old;selectedModel=old;renderModels();renderChatList();setStatus(error.message,true);}
 }
-document.querySelectorAll('.model-option').forEach(button=>button.addEventListener('click',()=>selectModel(button.dataset.model)));
+document.querySelectorAll('.model-option').forEach(button=>button.addEventListener('click',()=>{selectModel(button.dataset.model);$('modelRow').classList.remove('open');$('modelTrigger').setAttribute('aria-expanded','false');}));
+$('modelTrigger').addEventListener('click',()=>{
+ const open=$('modelRow').classList.toggle('open');
+ $('modelTrigger').setAttribute('aria-expanded',open?'true':'false');
+});
+document.addEventListener('click',event=>{
+ if(!$('modelRow').contains(event.target)&&!$('modelTrigger').contains(event.target)){
+  $('modelRow').classList.remove('open');$('modelTrigger').setAttribute('aria-expanded','false');
+ }
+});
+$('quickNewChat').addEventListener('click',()=>createChat().catch(error=>setStatus(error.message,true)));
 async function createChat(){
  const data=await api('/api/chats',{method:'POST',body:{}});
- const chat=data.chat;chats.unshift(chat);activeChatId=chat.id;selectedModel=chat.selectedModel||MODEL_NAMES[0];
+ const chat=data.chat;chats.unshift(chat);activeChatId=chat.id;selectedModel=chat.selectedModel||MODEL_NAMES[2];
  renderChatList();renderConversation();closeSidebar();return chat;
 }
 function selectChat(id){
  const chat=chats.find(item=>item.id===id);if(!chat)return;
- activeChatId=id;selectedModel=chat.selectedModel||MODEL_NAMES[0];renderChatList();renderConversation();closeSidebar();
+ activeChatId=id;selectedModel=chat.selectedModel||MODEL_NAMES[2];renderChatList();renderConversation();closeSidebar();
 }
 function closeSidebar(){document.body.classList.remove('sidebar-open');}
 $('newChat').addEventListener('click',()=>createChat().catch(error=>setStatus(error.message,true)));
